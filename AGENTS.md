@@ -1,0 +1,38 @@
+# AGENTS.md — shapeof
+
+shapeof is a **public**, MIT-licensed tool: an extractor reads a codebase statically and writes a
+versioned JSON data file, and a renderer turns that file into one offline HTML page.
+
+## Source of truth
+
+`docs/SPEC.md` is the specification, and `docs/decisions.md` holds the decisions it cites
+(SO-AD-nnn). A change that departs from the spec updates `docs/SPEC.md` in the same pull request,
+with a revision-history row; a new decision is appended to `docs/decisions.md`.
+
+## Build and test
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -e '.[dev]'
+.venv/bin/python -m pytest -q
+```
+
+CI (`.github/workflows/ci.yml`) runs the tests on Linux and macOS, Python 3.11 to 3.13. Write
+code that runs on 3.11: no 3.12+ syntax or library calls (for example `PurePath.full_match`).
+
+## Rules
+
+- **Public repo.** Every name, path, host, example and fixture is invented for the purpose.
+  Content from any real private system, including the owner's own projects, stays out of the
+  repo, its tests, its commit messages and its pull requests.
+- **Standard library only** in `src/shapeof/` (NFR-3); `tests/test_scaffold.py` enforces it.
+  Development tools go in the `dev` extra of `pyproject.toml`.
+- **Static only** (NFR-1): the extractor parses with `ast` and `tokenize`; it never imports or
+  runs the code it reads.
+- **Deterministic output** (FR-1.6, NFR-5): sorted keys and lists, no timestamps of the run, so
+  the same input gives the same bytes.
+- **Tests first.** Each step starts with failing tests on fixtures written for the purpose, tied
+  to the spec's scenarios (SO-n) where one applies.
+- **One step per pull request**, on its own branch, with a structured description (what, why,
+  spec references, how it was checked, what is left out). Work never goes onto `main` directly,
+  and the owner reviews and merges every pull request; the next step starts after the merge.

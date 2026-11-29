@@ -1,0 +1,270 @@
+# shapeof: an architecture view of a codebase, for people who do not read its code — Specification
+
+| | |
+|---|---|
+| Status | Draft v0.3 (2026-11-29) |
+| Owner | the repository owner (borbargh) |
+| Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
+| Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
+
+## 1. Executive summary
+
+### Problem
+More and more code is written by AI agents and checked by tests, not read line by line by a
+person. The owner of such a system still has to judge its design: how it is divided, how big
+each part is, how tangled the parts are, and whether the rules the design set (for example
+"domain code never imports the web layer", enforced by a small check script) still hold. Today
+that judgement needs either reading the code or running several separate tools. Each of those
+tools shows one slice, none speaks the project's own terms, and none shows how the design changes
+from one milestone to the next.
+
+### Proposed solution
+shapeof is a small open-source tool in three parts:
+1. **An extractor** reads a codebase without running it and writes one data file: components,
+   modules, classes, functions, their sizes, complexity and dependencies. There is one extractor
+   per language, and Python comes first.
+2. **A data format**, a versioned JSON contract. It is the one interface between the extractors
+   and the page.
+3. **A page** that reads only that data file: a single self-contained HTML file that works
+   offline. It shows the system map, the package map, the dependency graph, Robert C. Martin's
+   component metrics, a drill-down to classes and functions, rule violations, and trends across
+   snapshots.
+
+A small **project config file** per system says what the code cannot: which folders form which
+components, which layers they belong to, which dependencies are forbidden, and the system map's
+boxes and arrows (what runs on which machine).
+
+### Value
+- The owner can opine on the design and give the agents concrete feedback ("the API layer is too
+  big", "the scheduler and the workers must not share X") without reading code.
+- Each such opinion can become a machine-checked rule in the config, so the next snapshot flags a
+  violation.
+- One snapshot per milestone shows the design's direction over time.
+- It is generic: the same tool serves any system whose language has an extractor. That includes a
+  knowledge base that tracks several repositories, which could build a view of each of them
+  (phase 4).
+
+### Differentiators
+- It speaks the project's own vocabulary through the config: components, layers and rules.
+- It joins a hand-written system map (the deployment view) with code-derived structure, on one
+  page.
+- It computes Martin's per-component metrics directly: fan-in, fan-out, instability,
+  abstractness and distance from the main sequence.
+- Snapshots and trends are built in.
+- Everything is static, with no network: no code runs, and nothing leaves the machine unless the
+  user publishes the HTML file.
+
+## 2. Users
+
+- **Primary: the system owner who does not read the generated code.** They know software design
+  well and want to judge structure, size, coupling and complexity, and turn their judgement into
+  rules and tasks. They use the page after each milestone, or when something feels off.
+- **Secondary: the AI agents building the system.** They read the data file or the rule
+  violations as feedback, the way they read CI results today.
+- **Tertiary: open-source users and contributors.** They point shapeof at their own codebase,
+  and may add extractors for other languages.
+
+## 3. Functional requirements
+
+### FR-1 Python extractor
+- **FR-1.1** `shapeof extract --config shapeof.toml --out data.json` parses every `.py` file
+  under the configured roots with the standard library's `ast`. It never imports or runs project
+  code.
+- **FR-1.2** Per module, it records: dotted name, path, lines (total, code, comment and docstring
+  as `doc`, blank), the first line of the module docstring, and imports resolved to internal
+  modules or marked external. An external import records its top-level import name (for example
+  `yaml`), not the distribution name (`PyYAML`): finding the distribution needs the project's
+  installed environment, which NFR-1 rules out (SO-AD-007). Every import counts, including those
+  inside functions and `if TYPE_CHECKING:` blocks.
+- **FR-1.3** Per class, it records: name, line span, base classes, whether it is abstract (a
+  `typing.Protocol`, an `abc.ABC`, or any class with an `abstractmethod`), its methods, and the
+  first line of its docstring.
+- **FR-1.4** Per function and method, it records: name, line span, lines of code, the number of
+  parameters, the cyclomatic complexity (McCabe, counted on the AST: `if`, `for`, `while`,
+  `except`, `with`, `assert`, boolean operators, comprehension `if`s, `match` cases), and the first
+  line of its docstring.
+- **FR-1.5** A file that does not parse is listed under `errors`, with its path and the parser's
+  message. The run goes on and exits 0 unless `--strict` is given.
+- **FR-1.6** The output is deterministic: the same commit and config give a byte-identical data
+  file, with sorted keys and sorted lists. The date recorded is the commit's date, never the time
+  of the run.
+
+### FR-2 Project config (`shapeof.toml`)
+- **FR-2.1** `[project]` holds the name, the language, the source roots, and the files or
+  directories to exclude.
+- **FR-2.2** `[[component]]` holds a name, path globs and a description. Every module belongs to
+  exactly one component, and a module matched by none goes in `(unassigned)`, which is listed. A
+  module matched by two components is a config error.
+- **FR-2.3** `[[tag]]` holds a name and path globs. Tags can overlap: for example `core`,
+  `adapter`, `cli` and `test`.
+- **FR-2.4** `[[rule]]` holds a forbidden dependency between tags or components (`from`, `to`,
+  `reason`, and optional `except` globs). Example: from `core` to `adapter`, with the reason
+  "ports and adapters: the core does no I/O".
+- **FR-2.5** `[system]` is the system map: boxes (`id`, `label`, `kind` such as machine, service,
+  store or external, `description`, and optional `components`) and arrows (`from`, `to`, `label`,
+  for example "WebSocket", "HTTP" or "SQL"). The map is hand-written, because code does not say
+  what runs where. It lives in `shapeof.toml`.
+- **FR-2.6** `[[extra]]` holds an optional command that prints JSON in a documented shape, attached
+  to modules: for example a mapping from test files to the acceptance criteria they cover. Extras
+  are opt-in and run only from the config, never by discovery. Not in phase 1.
+
+### FR-3 Metrics
+- **FR-3.1** Per component, and per module, it computes:
+  - **Ca**, fan-in: the number of internal modules outside the unit that import a module in it;
+  - **Ce**, fan-out: the number of internal modules outside the unit that a module in it imports;
+  - **I** = Ce / (Ca + Ce), and 0 when both are 0;
+  - **A** = abstract classes / all classes, and 0 with no classes;
+  - **D** = |A + I − 1|.
+
+  Counting modules, not components, is the nearest match to Martin's class-level counts.
+- **FR-3.2** Cycles: strongly connected components of the module graph and of the component
+  graph, each listed with its members, and the edges that close each cycle (the back edges of a
+  depth-first search started from the members in sorted order).
+- **FR-3.3** Rule violations: each import that breaks a `[[rule]]`, with the importing module, the
+  line, the imported module and the rule's reason.
+- **FR-3.4** Totals per component: modules, classes, functions, lines of code, the mean and
+  maximum complexity, and the functions above a complexity threshold (config, default 10).
+
+### FR-4 The page
+- **FR-4.1** `shapeof render data.json [--history DIR] --out view.html` writes one HTML file with
+  the data embedded. It uses no CDN and no network, and opens from disk.
+- **FR-4.2 System map:** the `[system]` boxes and arrows. Clicking a box opens its components.
+- **FR-4.3 Package map:** a treemap of components, then modules, sized by lines of code and
+  coloured by mean complexity, or by D, or by tag (a toggle).
+- **FR-4.4 Dependency graph:** at component level, or module level within a component.
+  Rule-breaking edges are red, cycle edges are highlighted, and edge width counts the imports.
+- **FR-4.5 Main-sequence chart:** each component as a point on I (x) and A (y), with the zone of
+  pain (low I, low A) and the zone of uselessness (high I, high A) shaded, and the main sequence
+  drawn.
+- **FR-4.6 Drill-down:** a component, then its modules, then its classes and functions, in a
+  sortable table: lines, complexity, parameters, Ca, Ce, and the docstring's first line.
+- **FR-4.7 Findings:** rule violations, cycles, the functions above the complexity threshold, the
+  largest modules, and unassigned modules. Each links to its place in the views.
+- **FR-4.8 Trends** (with `--history`): per component, lines, classes, mean complexity, I, A and
+  D across snapshots, plus new and removed dependencies between two chosen snapshots.
+- **FR-4.9** Light and dark themes; keyboard navigation; every chart also available as a table.
+- **FR-4.10** Tables and charts are generated as HTML and SVG by the renderer, so the page shows
+  its data without JavaScript; the page's script adds only toggles, sorting and navigation.
+
+### FR-5 Snapshots
+- **FR-5.1** The data file records the commit, its date, the extractor's version and the data
+  format's version.
+- **FR-5.2** `shapeof snapshot --config … --history DIR` extracts and stores `DIR/<date>-<short
+  commit>.json`. It never overwrites a different commit's snapshot.
+
+### FR-6 Comparison with other tools (phase 1 evaluation)
+- **FR-6.1** For a first real-world codebase, run at least emerge (github.com/glato/emerge),
+  pydeps and radon on the same commit, and record each one's views and numbers next to shapeof's.
+  If that codebase is private, its comparison stays with it, outside this repository. Also review
+  two projects with the same aim, both named archview (github.com/ChristianUtria/archview and
+  github.com/eularixs/archview): their views, data formats and limits, in
+  `docs/tool-comparison.md`. The review borrows ideas and does not change shapeof's core
+  (SO-AD-002 to SO-AD-005).
+- **FR-6.2** Each feature worth borrowing becomes a data-format field or a page panel in the
+  backlog, credited to the tool it came from.
+
+## 4. Non-functional requirements
+
+- **NFR-1 Static only:** no project code runs, no network is used, and nothing is installed into
+  the project.
+- **NFR-2 Privacy:** the data file holds names, paths, numbers and docstring first lines, never
+  source text. `--no-docstrings` drops the docstrings. The README says plainly that publishing the
+  HTML file publishes the system's structure, so users check their organisation's policy first.
+- **NFR-3 Dependencies:** the Python extractor and the renderer use the standard library only, on
+  Python 3.11 or later. The page is plain HTML, CSS and JavaScript, with any chart code bundled in
+  the file. Development tools (test runner, schema validator, headless browser) may be
+  development-only dependencies; they are never installed with the tool.
+- **NFR-4 Speed:** 100,000 lines of Python extract and render in under 30 seconds on a laptop.
+- **NFR-5 Determinism:** FR-1.6, also for `render` given the same data and history.
+- **NFR-6 Licence:** MIT (SO-AD-006). No code is copied from tools whose licences are incompatible
+  with MIT; ideas are re-implemented.
+
+## 5. Data format (v1, outline)
+
+```json
+{
+  "format": 1,
+  "tool": {"name": "shapeof", "version": "0.1.0"},
+  "project": {"name": "…", "language": "python", "commit": "…", "date": "…"},
+  "components": [{"name": "…", "description": "…", "modules": ["…"], "metrics": {"ca": 0, "ce": 0, "i": 0.0, "a": 0.0, "d": 0.0, "loc": 0}}],
+  "modules": [{"name": "…", "path": "…", "component": "…", "tags": ["core"], "lines": {"total": 0, "code": 0, "doc": 0, "blank": 0}, "doc": "…", "imports": [{"module": "…", "line": 0, "internal": true}], "classes": ["…"], "functions": ["…"]}],
+  "classes": [{"id": "mod.Class", "lines": [1, 40], "abstract": false, "bases": ["…"], "methods": ["…"], "doc": "…"}],
+  "functions": [{"id": "mod.Class.method", "lines": [3, 20], "loc": 15, "params": 2, "complexity": 4, "doc": "…"}],
+  "system": {"boxes": [], "arrows": []},
+  "findings": {"violations": [], "cycles": [], "complex": [], "unassigned": []},
+  "extras": {},
+  "errors": []
+}
+```
+The exact schema is a JSON Schema file in the repo, and its version is bumped on any breaking
+change.
+
+## 6. Test scenarios (acceptance)
+
+Every scenario runs on a fixture written for the purpose; no fixture is taken from a real system.
+
+- **SO-1** A fixture project of 6 modules with a known import graph gives the expected Ca, Ce, I,
+  A and D for each component, to 3 decimal places.
+- **SO-2** A fixture with a 3-module cycle lists exactly that cycle and its closing edge.
+- **SO-3** A rule `core → adapter` with one offending import lists one violation, with the right
+  line and reason.
+- **SO-4** Functions with known McCabe numbers (1, 3 and 7) get exactly those numbers.
+- **SO-5** A file with a syntax error is listed in `errors`, and the rest is extracted.
+- **SO-6** Two runs on the same commit give byte-identical files.
+- **SO-7** The rendered HTML opens with the network disabled and shows every view, and its tables
+  hold the same numbers as the data file.
+- **SO-8** No source line appears in the data file. A fixture with a unique marker string in a
+  function body proves it.
+
+## 7. Phases
+
+1. **Python MVP.** Extractor, metrics, the standalone page with the system map, package map,
+   dependency graph, main-sequence chart, drill-down and findings. A config for a first
+   real-world codebase. The tool comparison (FR-6). The first published view of a first
+   real-world codebase. Not in phase 1: `[[extra]]` (FR-2.6), snapshots (FR-5.2) and trends
+   (FR-4.8); the data file does record FR-5.1's fields.
+2. **Rules and trends.** `[[rule]]` checks with an exit code for CI (`shapeof check`), snapshots
+   and the trends view, side-by-side comparison of two snapshots, and one snapshot per milestone
+   of the first real-world codebase (by checking out each milestone's close commit).
+3. **Java extractor**, writing the same data format, so a Java system can be viewed.
+4. **Knowledge-base integration:** a skill or script for a knowledge base that tracks several
+   repositories, which runs shapeof for each repo in its config and links the views from the
+   knowledge base.
+5. **Open-source readiness:** the README, contributor guide, CI, releases on PyPI, and an example
+   gallery.
+
+## 8. Dependencies and constraints
+
+- The repo `borbargh/shapeof` is public (SO-AD-001).
+- No project-specific code in the tool (SO-AD-002). A project's config and extras live in that
+  project's own repository.
+- Nothing from any organisation's private systems goes into the repo, its fixtures or its
+  examples.
+
+## 9. Risks
+
+- **The numbers become the goal.** Metrics invite gaming. The page shows numbers next to the
+  structure, and the owner judges; the tool's thresholds are advisory, except for the rules.
+- **Python imports are dynamic.** Some dependencies (for example `importlib`, plugin loading)
+  are invisible to `ast`. They are documented as a limit, and the config can declare extra edges.
+- **The scope grows into a code-quality platform.** The phase list is the boundary; anything else
+  needs a new decision.
+
+## 10. Open questions
+
+1. ~~Licence~~: answered, MIT (SO-AD-006).
+2. ~~The name~~: answered, `shapeof` (SO-AD-006). It was free on PyPI and had no notable GitHub
+   repo on 2026-11-28; trademarks and domains are not checked. Reserve the PyPI name early.
+3. ~~Should the system map live in `shapeof.toml` or in its own file?~~ Answered: in
+   `shapeof.toml` (FR-2.5).
+4. Which views from emerge and the two archview projects are worth borrowing first? This is
+   answered by FR-6.
+5. ~~Should the page diff two snapshots side by side in phase 1?~~ Answered: phase 2.
+
+## Revision history
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-11-28 | First draft, from the owner's request. |
+| 0.2 | 2026-11-28 | Named shapeof (the name archview was taken); MIT licence; the two archview projects added to the comparison (FR-6.1). |
+| 0.3 | 2026-11-29 | Moved into this repository and made generic. Phase 1 interpretations recorded: external imports by top-level name (FR-1.2, SO-AD-007), Ca and Ce count modules (FR-3.1), overlapping components are an error (FR-2.2), cycle closing edges defined (FR-3.2), renderer-generated tables and charts (FR-4.10), dev-only test dependencies allowed (NFR-3), extras and snapshots out of phase 1, open questions 3 and 5 answered. |
