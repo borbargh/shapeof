@@ -87,8 +87,8 @@ boxes and arrows (what runs on which machine).
 - **FR-1.5** A file that does not parse is listed under `errors`, with its path, the line and the
   parser's message. The run goes on and exits 0 unless `--strict` is given.
 - **FR-1.6** The output is deterministic: the same commit, config and Python minor version give
-  a byte-identical data file (the parser's grammar is that of the running Python; see
-  `docs/format.md`, Parsing), with sorted keys and sorted lists. The date recorded is the commit's date, never the time
+  a byte-identical data file. The parser's grammar is that of the running Python, so the data
+  file records its minor version as `tool.python` (`docs/format.md`, Parsing), with sorted keys and sorted lists. The date recorded is the commit's date, never the time
   of the run.
 
 ### FR-2 Project config (`shapeof.toml`)
@@ -155,8 +155,8 @@ refuses.
   its data without JavaScript; the page's script adds only toggles, sorting and navigation.
 
 ### FR-5 Snapshots
-- **FR-5.1** The data file records the commit, its date, the extractor's version and the data
-  format's version.
+- **FR-5.1** The data file records the commit, its date, the extractor's version, the Python
+  minor version that parsed the code, and the data format's version.
 - **FR-5.2** `shapeof snapshot --config … --history DIR` extracts and stores `DIR/<date>-<short
   commit>.json`. It never overwrites a different commit's snapshot.
 
@@ -200,7 +200,7 @@ paths and dates). The top level is:
 ```json
 {
   "format": 1,
-  "tool": {"name": "shapeof", "version": "0.1.0"},
+  "tool": {"name": "shapeof", "version": "0.1.0", "python": "3.14"},
   "project": {"name": "…", "language": "python", "commit": "…", "date": "…"},
   "components": [], "modules": [], "classes": [], "functions": [], "rules": [],
   "system": {"boxes": [], "arrows": []},
@@ -283,3 +283,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.5 | 2026-11-29 | FR-2 refers to `docs/config.md`. The complexity threshold lives in `[project]` (FR-2.1); component and tag names share one namespace (FR-2.3); `except` globs match the importing module (FR-2.4); the system map is `[[system.box]]` and `[[system.arrow]]` (FR-2.5); `[[extra]]` is refused until supported (FR-2.6). |
 | 0.6 | 2026-11-29 | FR-1.1: symlinks are never followed. `docs/format.md` adds the rules for left-out files (hidden, excluded, symlinks, names that are not identifiers), roots giving one name, NFKC names, decoding (PEP 263, BOM; whatever Python refuses is an error), and wholly excluded folders, which are not entered (NFR-4). |
 | 0.7 | 2026-11-29 | FR-1.6: determinism holds for the same Python minor version, since parsing uses the running Python's grammar. `docs/format.md` adds Parsing, line ends, what is a docstring, and that `__import__` and `importlib` calls are not imports. |
+| 0.8 | 2026-11-29 | Format 1 changed in place, as it is unreleased (frozen at the first release that writes data files): `tool.python` records the parsing Python's minor version (FR-1.6, FR-5.1). `from __future__` imports are not dependencies. |

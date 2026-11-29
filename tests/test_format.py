@@ -156,6 +156,16 @@ def test_no_string_field_can_carry_a_docstring():
     assert accepted == []
 
 
+def test_python_version_is_the_running_minor_version():
+    """FR-1.6: the parser's grammar is the running Python's, so the data file records it."""
+    import re
+    import sys
+
+    version = dataformat.python_version()
+    assert version == f"{sys.version_info.major}.{sys.version_info.minor}"
+    assert re.search(SCHEMA["properties"]["tool"]["properties"]["python"]["pattern"], version)
+
+
 # --- The examples ------------------------------------------------------------------------------
 
 
@@ -291,6 +301,22 @@ def _trailing_slash_path(doc):
     doc["modules"][0]["path"] = "src/lending/"
 
 
+def _no_python(doc):
+    del doc["tool"]["python"]
+
+
+def _python_with_patch(doc):
+    doc["tool"]["python"] = "3.14.1"
+
+
+def _python_two(doc):
+    doc["tool"]["python"] = "2.7"
+
+
+def _python_major_only(doc):
+    doc["tool"]["python"] = "3"
+
+
 def _local_date(doc):
     doc["project"]["date"] = "2026-11-02T10:15:00+01:00"
 
@@ -317,6 +343,10 @@ SCHEMA_BREAKS = [
     _dot_segment_path,
     _empty_segment_path,
     _trailing_slash_path,
+    _no_python,
+    _python_with_patch,
+    _python_two,
+    _python_major_only,
     _local_date,
     _short_commit,
     _source_in_bases,
