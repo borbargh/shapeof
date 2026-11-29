@@ -101,7 +101,7 @@ def test_the_navigation_lists_the_four_views_and_the_unbuilt_ones_have_placehold
     assert hrefs[:4] == [f"#{view}" for view, _ in VIEWS]
     for view, title in VIEWS:
         assert title in page.text_by_id[view]
-    for view, _ in VIEWS[1:]:  # the package map is drawn; the other three come later
+    for view, _ in VIEWS[2:]:  # the package map and the dependency graph are drawn; two come later
         assert "later version" in page.text_by_id[view]
 
 

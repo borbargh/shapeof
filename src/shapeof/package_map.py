@@ -241,7 +241,7 @@ def _svg(groups: dict[str, list[dict]], facts: dict) -> str:
     weight = {name: max(m["lines"]["code"], 1) for ms in groups.values() for m in ms for name in [m["name"]]}
     outer = squarify([(c, sum(weight[m["name"]] for m in ms)) for c, ms in groups.items()], 0, 0, WIDTH, HEIGHT)
     out = [f'<svg id="package-svg" viewBox="0 0 {WIDTH} {HEIGHT}" '
-           f'role="group" aria-label="Package map">']
+           f'role="group" aria-label="Package map" data-panel="package-detail">']
     for component in sorted(outer):
         x, y, w, h = outer[component]
         header = HEADER if w > 40 and h > 2 * HEADER else 0

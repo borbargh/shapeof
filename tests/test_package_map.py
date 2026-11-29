@@ -143,7 +143,8 @@ def test_the_details_panel_is_filled_by_the_script_only():
     text = render.render(golden())
     assert '<div id="package-detail" class="detail" aria-live="polite" hidden>' in text
     script = text.split("<script>", 1)[1].split("</script>", 1)[0]
-    assert 'getElementById("package-detail")' in script and "textContent" in script
+    assert 'data-panel="package-detail"' in text
+    assert 'getAttribute("data-panel")' in script and "textContent" in script
     assert "innerHTML" not in script and "eval" not in script
 
 
