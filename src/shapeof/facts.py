@@ -110,6 +110,8 @@ def _imports(tree: ast.Module, source: SourceFile, internal: frozenset[str], err
         if isinstance(node, ast.Import):
             targets = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom):
+            if node.level == 0 and node.module == "__future__":
+                continue  # a compiler directive, not a dependency
             base = _base(node, source.name, is_package)
             if base is None:
                 errors.append(_error(source.path, node.lineno, "relative import climbs above the top-level package"))

@@ -671,6 +671,7 @@
   },
   "tool": {
     "name": "shapeof",
+    "python": "3.14",
     "version": "0.1.0"
   }
 }

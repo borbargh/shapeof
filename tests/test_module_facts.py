@@ -215,6 +215,7 @@ def imports(text: str, name: str = "shop.web.views", path: str | None = None):
         ("from .. import util", [("shop.util", 1, True)]),
         ("from ..cart import Item", [("shop.cart", 1, True)]),
         ("import shop.web.views", []),  # a self-import is dropped
+        ("from __future__ import annotations", []),  # a compiler directive, not a dependency
         ("__import__('json')\nimport importlib\nimportlib.import_module('csv')", [("importlib", 2, False)]),
     ],
 )

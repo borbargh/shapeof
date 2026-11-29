@@ -14,9 +14,15 @@
     "tool": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["name", "version"],
+      "required": ["name", "version", "python"],
       "properties": {
         "name": {"const": "shapeof"},
+        "python": {
+          "type": "string",
+          "maxLength": 8,
+          "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])3\\.[0-9]+$",
+          "description": "The minor version of the Python that parsed the code, such as 3.14: its grammar decides what parses (docs/format.md, Parsing)."
+        },
         "version": {
           "type": "string",
           "maxLength": 64,

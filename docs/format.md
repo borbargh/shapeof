@@ -16,6 +16,10 @@ library-loans app with every case below, and `minimal.json`, an empty project ou
 `format` is an integer, `1` for this version. A reader refuses a data file whose `format` it does
 not know; `dataformat.check` raises `FormatError` for it.
 
+**Format 1 is frozen at the first release that writes data files.** Until then (PyPI holds only a
+placeholder), format 1 may still change in place, without a new number; each such change is
+listed in the SPEC's revision history. From that release on, the table below applies.
+
 Every object except `extras` is closed (`additionalProperties: false`) and every key is required,
 so almost any change is a new version:
 
@@ -47,6 +51,9 @@ so almost any change is a new version:
   absolute, never with `\`, and with no empty, `.` or `..` segment and no trailing `/`, so each
   file has exactly one spelling. Being relative also keeps a user's own folders out of the file.
 - **Date.** The commit's committer date in UTC, `YYYY-MM-DDTHH:MM:SSZ`. Never the time of the run.
+- **Python.** `tool.python` is the minor version of the Python that parsed the code (`3.14`),
+  because its grammar decides what parses (see Parsing). The same commit, config and
+  `tool.python` give the same bytes.
 
 ## Modules
 
@@ -137,7 +144,8 @@ Lambdas are not recorded. `async def` is recorded like `def`.
   in the data, and it is recorded as that module. Otherwise it is external, and recorded by its
   top-level name (`http.server` is `http`; SO-AD-007).
 - Every import counts: at the top of the file, inside functions, and under
-  `if TYPE_CHECKING:`. A module importing itself is dropped.
+  `if TYPE_CHECKING:`. A module importing itself is dropped, and so is `from __future__ import …`,
+  a directive to the compiler rather than a dependency.
 - There is one entry per imported module per line: `from typing import Protocol, overload` is one
   entry, `typing`.
 
@@ -167,8 +175,9 @@ the lines of code that the metrics add up.
 A module is parsed with `ast` from the standard library of the Python that runs shapeof, so
 **the result depends on that Python's minor version**: a file using syntax newer than it (for
 example `type X = int`, PEP 695, parsed from Python 3.12) is an error under an older one. Run
-shapeof with a Python at least as new as the project's. Two runs give the same bytes when the
-commit, the config and the Python minor version are the same (SPEC FR-1.6).
+shapeof with a Python at least as new as the project's. The data file records that version as
+`tool.python`, and two runs give the same bytes when the commit, the config and `tool.python` are
+the same (SPEC FR-1.6).
 
 A file that does not parse is listed in `errors`, with the parser's line (or `null` when it has
 none, for example for a null byte) and its message, and is left out of `modules`; the rest is

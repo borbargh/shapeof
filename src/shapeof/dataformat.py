@@ -2,6 +2,7 @@
 JSON Schema cannot express (sort order, uniqueness, rounding, the version a reader knows)."""
 
 import json
+import sys
 from importlib import resources
 
 FORMAT = 1
@@ -17,6 +18,11 @@ def schema() -> dict:
     """The JSON Schema of this format version, shipped inside the package."""
     text = resources.files("shapeof").joinpath(f"format-v{FORMAT}.schema.json").read_text("utf-8")
     return json.loads(text)
+
+
+def python_version() -> str:
+    """The running Python's minor version, as tool.python records it ("3.14")."""
+    return f"{sys.version_info.major}.{sys.version_info.minor}"
 
 
 def dumps(doc: dict) -> str:
