@@ -207,9 +207,23 @@ parser raises, such as `SyntaxWarning` for an invalid escape, are not shown.
 - A module's `component` is the one component whose globs match its path, or `null` when none
   does; such modules are also listed in `findings.unassigned`, and the page shows them as
   `(unassigned)`.
-- `ca`, `ce`, `i`, `a` and `d` are defined in SPEC FR-3.1, and count modules. A component's `loc`
-  adds up its modules' code lines; `complexity_mean` and `complexity_max` are over its functions,
-  and are `0.0` and `0` when it has none.
+- `ca`, `ce`, `i`, `a` and `d` are defined in SPEC FR-3.1, and count modules: a unit's (a
+  module's, or a component's) `ca` is the number of distinct modules outside it that import a
+  module in it, and its `ce` the number of distinct modules outside it that a module in it
+  imports. Importing the same module twice counts once; an import inside the unit never counts.
+- Only internal imports between modules in the data count. An external import never does, nor
+  an import of an internal module that has no entry (for example one that did not parse).
+- A module in no component is still a module outside every component, so it counts towards
+  the `ca` of the components it imports and the `ce` of the components that import it.
+- `a` is the share of abstract classes among the unit's classes, all depths included: a
+  module's own, or all of a component's modules'. `i` is `0.0` when `ca` and `ce` are both 0, and
+  `a` is `0.0` with no classes. `d` = |`a` + `i` − 1| is computed from the unrounded `a` and `i`,
+  and then all three are rounded with Python's `round` to 3 places, which rounds a tie to the
+  even digit (`0.0625` gives `0.062`, `0.9375` gives `0.938`); another extractor must round the
+  same way.
+- A component's `loc` adds up its modules' code lines; `modules`, `classes` and `functions` count
+  them (classes and functions at any depth); `complexity_mean` (rounded the same way) and
+  `complexity_max` are over its functions, and are `0.0` and `0` when it has none.
 - `findings.complex` lists the functions whose complexity is above (strictly greater than)
   `findings.complexity_threshold`.
 - A component-level cycle lists component names as its members.

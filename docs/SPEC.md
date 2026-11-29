@@ -124,7 +124,7 @@ refuses.
   - **Ce**, fan-out: the number of internal modules outside the unit that a module in it imports;
   - **I** = Ce / (Ca + Ce), and 0 when both are 0;
   - **A** = abstract classes / all classes, and 0 with no classes;
-  - **D** = |A + I − 1|.
+  - **D** = |A + I − 1|, from the unrounded A and I.
 
   Counting modules, not components, is the nearest match to Martin's class-level counts.
 - **FR-3.2** Cycles: strongly connected components of the module graph and of the component
@@ -287,3 +287,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.7 | 2026-11-29 | FR-1.6: determinism holds for the same Python minor version, since parsing uses the running Python's grammar. `docs/format.md` adds Parsing, line ends, what is a docstring, and that `__import__` and `importlib` calls are not imports. |
 | 0.8 | 2026-11-29 | Format 1 changed in place, as it is unreleased (frozen at the first release that writes data files): `tool.python` records the parsing Python's minor version (FR-1.6, FR-5.1). `from __future__` imports are not dependencies. |
 | 0.9 | 2026-11-29 | FR-1.3: an `ABCMeta` metaclass also makes a class abstract, and names are matched as written. FR-1.4: conditional expressions and comprehension `for` clauses also count, as in radon and mccabe, so the numbers compare (FR-6); `docs/format.md` gives the exact counting (one per `with` statement, each extra boolean operand, lambdas count for their function, nested definitions for themselves). |
+| 0.10 | 2026-11-29 | FR-3.1: D is computed before rounding; `docs/format.md` adds that Ca and Ce count distinct modules, that unassigned modules count as outside every component, that only imports between modules in the data count, and that rounding is Python's `round` (half to even). |
