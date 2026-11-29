@@ -31,6 +31,10 @@ python3 -m venv .venv
 (an installed Google Chrome also works). Without them it is skipped with the reason shown; CI runs
 it in its own job with `SHAPEOF_REQUIRE_BROWSER=1`, where a missing browser fails.
 
+`tools/compare-tools.sh` repeats the runs behind `docs/tool-comparison.md`: it installs radon,
+pydeps and emerge in a throwaway environment outside the repository (they are never shapeof
+dependencies) and needs the network. No test runs it.
+
 `tests/fixtures/golden/golden.json` is the extractor's whole output for that fixture. When a change
 alters the output on purpose, regenerate it from a copy of the fixture outside the git checkout
 (so `commit` stays `null`), check the difference by hand, and say so in the pull request.
