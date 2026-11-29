@@ -20,7 +20,8 @@ from shapeof import cli, render
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "fixtures" / "golden" / "golden.json"
 VIEWS = [("package-map", "Package map"), ("dependency-graph", "Dependency graph"),
-         ("main-sequence", "Main sequence"), ("system-map", "System map")]
+         ("main-sequence", "Main sequence"), ("system-map", "System map"), ("drill-down", "Drill-down"),
+         ("findings", "Findings")]
 
 
 def golden() -> dict:
@@ -95,10 +96,10 @@ def test_a_project_outside_git_says_so():
     assert "no commit" in header
 
 
-def test_the_navigation_lists_the_four_views_and_each_is_drawn():
+def test_the_navigation_lists_the_six_views_and_each_is_drawn():
     page = page_of(golden())
     hrefs = [a["href"] for a in page.tags("a")]
-    assert hrefs[:4] == [f"#{view}" for view, _ in VIEWS]
+    assert hrefs[:6] == [f"#{view}" for view, _ in VIEWS]
     for view, title in VIEWS:
         assert title in page.text_by_id[view]
     assert "later version" not in render.render(golden())  # every view is drawn now
@@ -106,7 +107,7 @@ def test_the_navigation_lists_the_four_views_and_each_is_drawn():
 
 def test_the_errors_are_listed_when_there_are_any():
     page = page_of(golden())
-    assert [a["href"] for a in page.tags("a")][4] == "#errors"  # the navigation, after the four views
+    assert [a["href"] for a in page.tags("a")][6] == "#errors"  # the navigation, after the six views
     errors = " ".join(page.text_by_id["errors"].split())
     assert "src/sprout/io/broken.py" in errors and "unmatched ')'" in errors and "3" in errors
 

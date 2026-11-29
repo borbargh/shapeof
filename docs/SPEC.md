@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.17 (2026-11-29) |
+| Status | Draft v0.18 (2026-11-29) |
 | Owner | the repository owner (borbargh) |
 | Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
 | Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
@@ -180,9 +180,16 @@ refuses.
   in name order, so each can be reached. Components with no modules are left out and named. The
   table lists the components by D, largest first, then by name.
 - **FR-4.6 Drill-down:** a component, then its modules, then its classes and functions, in a
-  sortable table: lines, complexity, parameters, Ca, Ce, and the docstring's first line.
+  sortable table: lines, complexity, parameters, Ca, Ce, and the docstring's first line. Each
+  component and module is a `<details>`; modules in no component form an `(unassigned)` group. A
+  table is written in the data's order, which its `aria-sort` states; the page's script adds a
+  button to each heading that sorts by that column, by click or keyboard, ties broken by the
+  first column, and keeps `aria-sort` up to date. Without the script the order is the data's.
 - **FR-4.7 Findings:** rule violations, cycles, the functions above the complexity threshold, the
-  largest modules, and unassigned modules. Each links to its place in the views.
+  largest modules, and unassigned modules. Each links to its place in the views. Modules, classes
+  and functions link into the drill-down, components to their drill-down group, and an import or
+  closing edge to its arrow in the dependency graph; following a link opens the `<details>` around
+  its target. "The largest" are the ten with the most code lines, ties by name.
 - **FR-4.8 Trends** (with `--history`): per component, lines, classes, mean complexity, I, A and
   D across snapshots, plus new and removed dependencies between two chosen snapshots.
 - **FR-4.9** Light and dark themes; keyboard navigation; every chart also available as a table.
@@ -332,3 +339,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.15 | 2026-11-29 | FR-4.4: edge weights, what cycle edges are, the dash patterns, the layered layout, and module graphs in `<details>`. |
 | 0.16 | 2026-11-29 | FR-4.5: the zones, point sizes and labels, fanned-out points, left-out components and the table's order. `docs/format.md`: `dataformat.check` also checks that a module's component, classes and functions exist. |
 | 0.17 | 2026-11-29 | FR-4.2: the system map's boxes, arrows, links and layout. SO-7: how the headless-browser test checks it. `docs/format.md`: `dataformat.check` also checks a box's components and an arrow's boxes. |
+| 0.18 | 2026-11-29 | FR-4.6: the drill-down's structure and sortable tables. FR-4.7: what each finding links to, and the ten largest modules. |

@@ -11,13 +11,16 @@ import hashlib
 import json
 from html import escape
 
-from shapeof import dataformat, dependency_graph, main_sequence, package_map, system_map
+from shapeof import (dataformat, dependency_graph, drill_down, findings_view, main_sequence, package_map,
+                     system_map)
 
 VIEWS = [
     ("package-map", "Package map"),
     ("dependency-graph", "Dependency graph"),
     ("main-sequence", "Main sequence"),
     ("system-map", "System map"),
+    ("drill-down", "Drill-down"),
+    ("findings", "Findings"),
 ]
 POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'"
 
@@ -27,8 +30,10 @@ POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{dig
 SCRIPT = """
 "use strict";
 (function () {
-  var drawings = document.querySelectorAll("svg[data-panel]");
-  Array.prototype.forEach.call(drawings, function (drawing) {
+  var each = function (list, run) { Array.prototype.forEach.call(list, run); };
+
+  // Details panels: the box, arrow or point under the pointer or the focus shows its <title>.
+  each(document.querySelectorAll("svg[data-panel]"), function (drawing) {
     var panel = document.getElementById(drawing.getAttribute("data-panel"));
     if (!panel) { return; }
     panel.hidden = false;
@@ -40,6 +45,51 @@ SCRIPT = """
     drawing.addEventListener("mouseover", show);
     drawing.addEventListener("focusin", show);
   });
+
+  // Sortable tables: a button in each heading sorts by that column; ties go by the first column.
+  function value(row, column, numeric) {
+    var cell = row.cells[column];
+    var text = cell.hasAttribute("data-value") ? cell.getAttribute("data-value") : cell.textContent;
+    if (!numeric) { return text; }
+    var n = parseFloat(text);
+    return isNaN(n) ? -Infinity : n;
+  }
+  function compare(x, y) { return x < y ? -1 : (x > y ? 1 : 0); }
+  each(document.querySelectorAll("table.sortable"), function (table) {
+    var heads = table.tHead.rows[0].cells;
+    each(heads, function (th, column) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "sort";
+      while (th.firstChild) { button.appendChild(th.firstChild); }
+      th.appendChild(button);
+      button.addEventListener("click", function () {
+        var ascending = th.getAttribute("aria-sort") !== "ascending";
+        var numeric = th.getAttribute("data-type") === "number";
+        var body = table.tBodies[0];
+        var rows = Array.prototype.slice.call(body.rows);
+        rows.sort(function (a, b) {
+          var order = compare(value(a, column, numeric), value(b, column, numeric));
+          if (!ascending) { order = -order; }
+          return order || compare(value(a, 0, false), value(b, 0, false));
+        });
+        each(rows, function (row) { body.appendChild(row); });
+        each(heads, function (other) { other.removeAttribute("aria-sort"); });
+        th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+      });
+    });
+  });
+
+  // A link to something inside a closed <details> opens it.
+  function reveal() {
+    var target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+    for (var node = target; node; node = node.parentElement) {
+      if (node.tagName === "DETAILS") { node.open = true; }
+    }
+    if (target) { target.scrollIntoView(); }
+  }
+  window.addEventListener("hashchange", reveal);
+  reveal();
 })();
 """
 
@@ -58,6 +108,7 @@ header { padding-top: 1.5rem; }
 h1 { margin: 0 0 .25rem; font-size: 1.6rem; overflow-wrap: anywhere; }
 .facts { margin: 0; color: var(--muted); }
 code { font: .9em ui-monospace, SFMono-Regular, Menlo, monospace; }
+main a { color: var(--accent); }
 nav { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: 1rem; padding-bottom: 1rem;
   border-bottom: 1px solid var(--line); }
 nav a { color: var(--accent); text-decoration: none; padding: .25rem .6rem; border-radius: .4rem;
@@ -81,7 +132,7 @@ def render(doc: dict) -> str:
     name = escape(project["name"])
     nav = [f'<a href="#{view}">{title}</a>' for view, title in VIEWS]
     sections = [package_map.section(doc), dependency_graph.section(doc), main_sequence.section(doc),
-                system_map.section(doc)]
+                system_map.section(doc), drill_down.section(doc), findings_view.section(doc)]
     if doc["errors"]:
         nav.append(f'<a href="#errors">Errors ({len(doc["errors"])})</a>')
         sections.append(_errors(doc["errors"]))
@@ -94,7 +145,7 @@ def render(doc: dict) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<meta name="referrer" content="no-referrer">',
         f"<title>{name} — shapeof</title>",
-        f"<style>{STYLE}{package_map.style()}{dependency_graph.style()}{main_sequence.style()}{system_map.style()}</style>",
+        f"<style>{STYLE}{package_map.style()}{dependency_graph.style()}{main_sequence.style()}{system_map.style()}{drill_down.style()}{findings_view.style()}</style>",
         "</head>",
         "<body>",
         f'<header id="header">\n<h1>{name}</h1>\n<p class="facts">{_facts(project, tool)}</p>\n</header>',
