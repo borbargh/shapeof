@@ -106,8 +106,9 @@ The loader stops at the first problem and names where it is (for example
 - a duplicate name, a rule end that is not a component or tag, a box component that is not a
   component, an arrow end that is not a box;
 - anything listed twice that the data file must hold once: two rules with the same `from` and
-  `to` (whatever their reasons: a violation names its rule by its ends), two arrows with the same `from`, `to` and `label`, a box component, or an
-  `except` glob, listed twice in one list; a root listed twice or inside another root;
+  `to` (whatever their reasons: a violation names its rule by its ends), two arrows with the
+  same `from`, `to` and `label`, a box component, or an `except` glob, listed twice in one list;
+  a root listed twice or inside another root;
 - `[[extra]]`, which this version of shapeof does not support yet (FR-2.6).
 
 It does not check that the roots exist or can be read, and it cannot tell in general whether two components'

@@ -22,7 +22,12 @@ still agree with `examples/data/lending.json` (`tests/test_config.py`).
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
+.venv/bin/shapeof extract --config tests/fixtures/golden/shapeof.toml --out /tmp/golden.json
 ```
+
+`tests/fixtures/golden/golden.json` is the extractor's whole output for that fixture. When a change
+alters the output on purpose, regenerate it from a copy of the fixture outside the git checkout
+(so `commit` stays `null`), check the difference by hand, and say so in the pull request.
 
 CI (`.github/workflows/ci.yml`) runs the tests on Linux and macOS, Python 3.11 to 3.14. Write
 code that runs on 3.11: no 3.12+ syntax or library calls (for example `PurePath.full_match`).
