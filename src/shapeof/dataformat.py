@@ -124,7 +124,8 @@ def check(doc: dict) -> None:
 
 
 def _references(doc: dict) -> None:
-    """Every name a module refers to exists: its component, and its classes and functions."""
+    """Every name the page follows exists: a module's component, classes and functions, a box's
+    components, and an arrow's boxes."""
     components = {c["name"] for c in doc["components"]}
     classes = {c["id"] for c in doc["classes"]}
     functions = {f["id"] for f in doc["functions"]}
@@ -135,6 +136,15 @@ def _references(doc: dict) -> None:
             missing = [i for i in m[key] if i not in known]
             if missing:
                 raise FormatError(f"modules: {m['name']!r} lists {key} {missing[0]!r}, which is not in {key}")
+    boxes = {b["id"] for b in doc["system"]["boxes"]}
+    for b in doc["system"]["boxes"]:
+        for c in b["components"]:
+            if c not in components:
+                raise FormatError(f"system.boxes: {b['id']!r} lists component {c!r}, which is not in components")
+    for a in doc["system"]["arrows"]:
+        for end in (a["from"], a["to"]):
+            if end not in boxes:
+                raise FormatError(f"system.arrows: {a['from']!r} → {a['to']!r} names {end!r}, which is not in system.boxes")
 
 
 _TYPES = {

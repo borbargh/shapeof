@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.16 (2026-11-29) |
+| Status | Draft v0.17 (2026-11-29) |
 | Owner | the repository owner (borbargh) |
 | Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
 | Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
@@ -150,6 +150,11 @@ refuses.
   markup. The page's script runs only by its sha256 hash in the policy, never by
   `'unsafe-inline'`. `--history` comes with the trends view (FR-4.8).
 - **FR-4.2 System map:** the `[system]` boxes and arrows. Clicking a box opens its components.
+  A box shows its label and kind (an `external` one is dashed), and its details its description
+  and components; it links to its entry in a list below the map, which links each component to
+  its place in the package map. Arrows between the same two boxes share one line, with their
+  labels joined; an arrow from a box to itself loops on its side. The layout is the dependency
+  graph's (FR-4.4).
 - **FR-4.3 Package map:** a treemap of components, then modules, sized by lines of code and
   coloured by mean complexity, or by D, or by tag (a toggle). The layout is squarified; a module
   with no code counts as one line, so it can be reached; modules in no component form their own
@@ -253,7 +258,11 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 - **SO-5** A file with a syntax error is listed in `errors`, and the rest is extracted.
 - **SO-6** Two runs on the same commit give byte-identical files.
 - **SO-7** The rendered HTML opens with the network disabled and shows every view, and its tables
-  hold the same numbers as the data file.
+  hold the same numbers as the data file. `tests/browser` checks it in a headless browser
+  (Playwright, a development-only extra): no request beyond the page itself, no
+  Content-Security-Policy violation, each view drawn, the keyboard reaching a module, an edge, a
+  point and a box with the details panel filled, and the tables equal to the data. It runs in its
+  own CI job, and is skipped, with the reason shown, where no browser is installed.
 - **SO-8** No source line appears in the data file. A fixture with a unique marker string in a
   function body proves it.
 
@@ -322,3 +331,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.14 | 2026-11-29 | FR-4.3: the package map's layout, colour steps and details on hover or focus. FR-4.1: the script runs by its hash. `docs/format.md`: no repeated keys, and `dataformat.check` also checks the schema's structure, so the page refuses a file missing a key instead of failing on it. |
 | 0.15 | 2026-11-29 | FR-4.4: edge weights, what cycle edges are, the dash patterns, the layered layout, and module graphs in `<details>`. |
 | 0.16 | 2026-11-29 | FR-4.5: the zones, point sizes and labels, fanned-out points, left-out components and the table's order. `docs/format.md`: `dataformat.check` also checks that a module's component, classes and functions exist. |
+| 0.17 | 2026-11-29 | FR-4.2: the system map's boxes, arrows, links and layout. SO-7: how the headless-browser test checks it. `docs/format.md`: `dataformat.check` also checks a box's components and an arrow's boxes. |

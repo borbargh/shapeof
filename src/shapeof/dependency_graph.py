@@ -13,6 +13,7 @@ So the same graph gives the same picture whatever order it arrives in. Every pie
 through html.escape."""
 
 import math
+from dataclasses import dataclass
 from html import escape
 
 NODE_W, NODE_H = 156, 36
@@ -236,39 +237,71 @@ def _f(value: float) -> str:
     return f"{value:.1f}"
 
 
-def _graph(svg_id, names, weights, rules, cycles, details) -> list[str]:
-    rows, level, ways = _layout(names, list(weights), set(cycles))
-    widths = [sum(WAY_W if n.startswith(WAY) else NODE_W for n in row) + GAP_X * (len(row) - 1) for row in rows]
-    inner = max(widths)
-    width, height = 2 * MARGIN + inner, 2 * MARGIN + len(rows) * NODE_H + (len(rows) - 1) * GAP_Y
+@dataclass(frozen=True)
+class Placement:
+    """Where a layered drawing puts each node (waypoints included): its centre and top."""
+    centre: dict
+    top: dict
+    level: dict
+    ways: dict
+    width: float
+    height: float
+    node_w: float
+    node_h: float
+
+
+def place(names, links, closing, node_w: float = NODE_W, node_h: float = NODE_H) -> Placement:
+    """The layered layout (see the module docstring) turned into positions."""
+    rows, level, ways = _layout(names, links, set(closing))
+    widths = [sum(WAY_W if n.startswith(WAY) else node_w for n in row) + GAP_X * (len(row) - 1) for row in rows]
+    inner = max(widths, default=0)
     centre, top = {}, {}
     for depth, row in enumerate(rows):
         x = MARGIN + (inner - widths[depth]) / 2
         for n in row:
-            w = WAY_W if n.startswith(WAY) else NODE_W
-            centre[n], top[n] = x + w / 2, MARGIN + depth * (NODE_H + GAP_Y)
+            w = WAY_W if n.startswith(WAY) else node_w
+            centre[n], top[n] = x + w / 2, MARGIN + depth * (node_h + GAP_Y)
             x += w + GAP_X
+    height = 2 * MARGIN + len(rows) * node_h + (len(rows) - 1) * GAP_Y
+    return Placement(centre, top, level, ways, 2 * MARGIN + inner, height, node_w, node_h)
 
-    out = [f'<div class="dg-wrap"><svg id="{svg_id}" width="{_f(width)}" height="{_f(height)}" '
-           f'viewBox="0 0 {_f(width)} {_f(height)}" role="group" aria-label="Dependency graph" '
+
+def route(edge, p: Placement) -> list[tuple[float, float]]:
+    """The points an edge's path goes through: down from the bottom of one node to the top of the
+    other, or (set aside to break a cycle) up, through its waypoints."""
+    a, b = edge
+    centre, top, h = p.centre, p.top, p.node_h
+    if p.level[b] > p.level[a]:
+        points = [(centre[a] - SIDE, top[a] + h)]
+        for w in p.ways[edge]:
+            points += [(centre[w] - SIDE, top[w]), (centre[w] - SIDE, top[w] + h)]
+        return points + [(centre[b] - SIDE, top[b])]
+    if p.level[b] < p.level[a]:
+        points = [(centre[a] + SIDE, top[a])]
+        for w in p.ways[edge]:
+            points += [(centre[w] + SIDE, top[w] + h), (centre[w] + SIDE, top[w])]
+        return points + [(centre[b] + SIDE, top[b] + h)]
+    # same layer (only from inconsistent data): over the top of both
+    return [(centre[a], top[a]), ((centre[a] + centre[b]) / 2, top[a] - GAP_Y / 3), (centre[b], top[b])]
+
+
+def arrowhead(points) -> list[tuple[float, float]]:
+    """A triangle at the path's end, pointing along its last segment."""
+    (px, py), (ex, ey) = points[-2], points[-1]
+    length = math.hypot(ex - px, ey - py) or 1.0
+    ux, uy = (ex - px) / length, (ey - py) / length
+    return [(ex, ey), (ex - 10 * ux + 5 * uy, ey - 10 * uy - 5 * ux), (ex - 10 * ux - 5 * uy, ey - 10 * uy + 5 * ux)]
+
+
+def _graph(svg_id, names, weights, rules, cycles, details) -> list[str]:
+    p = place(names, list(weights), set(cycles))
+    out = [f'<div class="dg-wrap"><svg id="{svg_id}" width="{_f(p.width)}" height="{_f(p.height)}" '
+           f'viewBox="0 0 {_f(p.width)} {_f(p.height)}" role="group" aria-label="Dependency graph" '
            f'data-panel="{svg_id}-detail">']
     for edge in sorted(weights):
-        a, b = edge
-        if level[b] > level[a]:  # downward: bottom of a, through each waypoint, to the top of b
-            points = [(centre[a] - SIDE, top[a] + NODE_H)]
-            for w in ways[edge]:
-                points += [(centre[w] - SIDE, top[w]), (centre[w] - SIDE, top[w] + NODE_H)]
-            points.append((centre[b] - SIDE, top[b]))
-        elif level[b] < level[a]:  # set aside to break a cycle: top of a, up, to the bottom of b
-            points = [(centre[a] + SIDE, top[a])]
-            for w in ways[edge]:
-                points += [(centre[w] + SIDE, top[w] + NODE_H), (centre[w] + SIDE, top[w])]
-            points.append((centre[b] + SIDE, top[b] + NODE_H))
-        else:  # same layer (only from inconsistent data): over the top of both
-            points = [(centre[a], top[a]), ((centre[a] + centre[b]) / 2, top[a] - GAP_Y / 3), (centre[b], top[b])]
-        out.append(_edge(edge, points, weights[edge], rules.get(edge, []), cycles.get(edge)))
-    for name in sorted(n for n in centre if not n.startswith(WAY)):
-        out.append(_node(name, (centre[name] - NODE_W / 2, top[name]), details[name]))
+        out.append(_edge(edge, route(edge, p), weights[edge], rules.get(edge, []), cycles.get(edge)))
+    for name in sorted(n for n in p.centre if not n.startswith(WAY)):
+        out.append(_node(name, (p.centre[name] - NODE_W / 2, p.top[name]), details[name]))
     out.append("</svg></div>")
     out.append(f'<div id="{svg_id}-detail" class="detail" aria-live="polite" hidden>'
                "Point at or focus a box or an arrow to see its details here.</div>")
@@ -290,10 +323,7 @@ def _node(name, at, lines) -> str:
 
 def _edge(edge, points, weight, rules, cycle) -> str:
     path = "M" + " L".join(f"{_f(x)},{_f(y)}" for x, y in points)
-    (px, py), (ex, ey) = points[-2], points[-1]
-    length = math.hypot(ex - px, ey - py) or 1.0
-    ux, uy = (ex - px) / length, (ey - py) / length
-    tip = [(ex, ey), (ex - 10 * ux + 5 * uy, ey - 10 * uy - 5 * ux), (ex - 10 * ux - 5 * uy, ey - 10 * uy + 5 * ux)]
+    tip = arrowhead(points)
     # The label sits on the first segment, 40% along it: two arrows between the same pair of boxes,
     # one down and one up, then have their labels at different heights.
     (sx, sy), (nx, ny) = points[0], points[1]

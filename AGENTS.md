@@ -26,6 +26,11 @@ python3 -m venv .venv
 .venv/bin/shapeof render tests/fixtures/golden/golden.json --out /tmp/golden.html
 ```
 
+`tests/browser` (SO-7) needs the `browser` extra and a browser:
+`.venv/bin/pip install -e '.[dev,browser]'` and `.venv/bin/python -m playwright install chromium`
+(an installed Google Chrome also works). Without them it is skipped with the reason shown; CI runs
+it in its own job with `SHAPEOF_REQUIRE_BROWSER=1`, where a missing browser fails.
+
 `tests/fixtures/golden/golden.json` is the extractor's whole output for that fixture. When a change
 alters the output on purpose, regenerate it from a copy of the fixture outside the git checkout
 (so `commit` stays `null`), check the difference by hand, and say so in the pull request.

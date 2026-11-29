@@ -95,19 +95,18 @@ def test_a_project_outside_git_says_so():
     assert "no commit" in header
 
 
-def test_the_navigation_lists_the_four_views_and_the_unbuilt_ones_have_placeholders():
+def test_the_navigation_lists_the_four_views_and_each_is_drawn():
     page = page_of(golden())
     hrefs = [a["href"] for a in page.tags("a")]
     assert hrefs[:4] == [f"#{view}" for view, _ in VIEWS]
     for view, title in VIEWS:
         assert title in page.text_by_id[view]
-    for view, _ in VIEWS[3:]:  # the system map is the one still to come
-        assert "later version" in page.text_by_id[view]
+    assert "later version" not in render.render(golden())  # every view is drawn now
 
 
 def test_the_errors_are_listed_when_there_are_any():
     page = page_of(golden())
-    assert [a["href"] for a in page.tags("a")][-1] == "#errors"
+    assert [a["href"] for a in page.tags("a")][4] == "#errors"  # the navigation, after the four views
     errors = " ".join(page.text_by_id["errors"].split())
     assert "src/sprout/io/broken.py" in errors and "unmatched ')'" in errors and "3" in errors
 
