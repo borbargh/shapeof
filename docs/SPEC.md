@@ -70,9 +70,9 @@ boxes and arrows (what runs on which machine).
 - **FR-1.1** `shapeof extract --config shapeof.toml --out data.json` parses every `.py` file
   under the configured roots with the standard library's `ast`. It never imports or runs project
   code.
-- **FR-1.2** Per module, it records: dotted name, path, lines (total, code, comment and docstring
-  as `doc`, blank), the first line of the module docstring, and imports resolved to internal
-  modules or marked external. An external import records its top-level import name (for example
+- **FR-1.2** Per module, it records: dotted name, path, lines (total, code, comment, doc and
+  blank, each line counted once), the first line of the module docstring, and imports resolved to
+  internal modules or marked external. An external import records its top-level import name (for example
   `yaml`), not the distribution name (`PyYAML`): finding the distribution needs the project's
   installed environment, which NFR-1 rules out (SO-AD-007). Every import counts, including those
   inside functions and `if TYPE_CHECKING:` blocks.
@@ -83,8 +83,8 @@ boxes and arrows (what runs on which machine).
   parameters, the cyclomatic complexity (McCabe, counted on the AST: `if`, `for`, `while`,
   `except`, `with`, `assert`, boolean operators, comprehension `if`s, `match` cases), and the first
   line of its docstring.
-- **FR-1.5** A file that does not parse is listed under `errors`, with its path and the parser's
-  message. The run goes on and exits 0 unless `--strict` is given.
+- **FR-1.5** A file that does not parse is listed under `errors`, with its path, the line and the
+  parser's message. The run goes on and exits 0 unless `--strict` is given.
 - **FR-1.6** The output is deterministic: the same commit and config give a byte-identical data
   file, with sorted keys and sorted lists. The date recorded is the commit's date, never the time
   of the run.
@@ -93,8 +93,9 @@ boxes and arrows (what runs on which machine).
 - **FR-2.1** `[project]` holds the name, the language, the source roots, and the files or
   directories to exclude.
 - **FR-2.2** `[[component]]` holds a name, path globs and a description. Every module belongs to
-  exactly one component, and a module matched by none goes in `(unassigned)`, which is listed. A
-  module matched by two components is a config error.
+  exactly one component. A module matched by none has no component (`null` in the data file), is
+  listed under `findings.unassigned`, and is shown as `(unassigned)`. A module matched by two
+  components is a config error.
 - **FR-2.3** `[[tag]]` holds a name and path globs. Tags can overlap: for example `core`,
   `adapter`, `cli` and `test`.
 - **FR-2.4** `[[rule]]` holds a forbidden dependency between tags or components (`from`, `to`,
@@ -179,25 +180,28 @@ boxes and arrows (what runs on which machine).
 - **NFR-6 Licence:** MIT (SO-AD-006). No code is copied from tools whose licences are incompatible
   with MIT; ideas are re-implemented.
 
-## 5. Data format (v1, outline)
+## 5. Data format (v1)
+
+The format is defined by [`format.md`](format.md) and the JSON Schema
+[`src/shapeof/format-v1.schema.json`](../src/shapeof/format-v1.schema.json); both are normative,
+and a change to either follows the versioning rules in `format.md`. They settle what this spec
+leaves open: the ids of classes and functions (including nested and repeated definitions), the
+names of packages and namespace packages, how imports are resolved and counted, how lines are
+classified, and what makes the file byte-for-byte deterministic (sort keys, rounding, `null`s,
+paths and dates). The top level is:
 
 ```json
 {
   "format": 1,
   "tool": {"name": "shapeof", "version": "0.1.0"},
   "project": {"name": "…", "language": "python", "commit": "…", "date": "…"},
-  "components": [{"name": "…", "description": "…", "modules": ["…"], "metrics": {"ca": 0, "ce": 0, "i": 0.0, "a": 0.0, "d": 0.0, "loc": 0}}],
-  "modules": [{"name": "…", "path": "…", "component": "…", "tags": ["core"], "lines": {"total": 0, "code": 0, "doc": 0, "blank": 0}, "doc": "…", "imports": [{"module": "…", "line": 0, "internal": true}], "classes": ["…"], "functions": ["…"]}],
-  "classes": [{"id": "mod.Class", "lines": [1, 40], "abstract": false, "bases": ["…"], "methods": ["…"], "doc": "…"}],
-  "functions": [{"id": "mod.Class.method", "lines": [3, 20], "loc": 15, "params": 2, "complexity": 4, "doc": "…"}],
+  "components": [], "modules": [], "classes": [], "functions": [], "rules": [],
   "system": {"boxes": [], "arrows": []},
-  "findings": {"violations": [], "cycles": [], "complex": [], "unassigned": []},
+  "findings": {"complexity_threshold": 10, "violations": [], "cycles": [], "complex": [], "unassigned": []},
   "extras": {},
   "errors": []
 }
 ```
-The exact schema is a JSON Schema file in the repo, and its version is bumped on any breaking
-change.
 
 ## 6. Test scenarios (acceptance)
 
@@ -268,3 +272,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.1 | 2026-11-28 | First draft, from the owner's request. |
 | 0.2 | 2026-11-28 | Named shapeof (the name archview was taken); MIT licence; the two archview projects added to the comparison (FR-6.1). |
 | 0.3 | 2026-11-29 | Moved into this repository and made generic. Phase 1 interpretations recorded: external imports by top-level name (FR-1.2, SO-AD-007), Ca and Ce count modules (FR-3.1), overlapping components are an error (FR-2.2), cycle closing edges defined (FR-3.2), renderer-generated tables and charts (FR-4.10), dev-only test dependencies allowed (NFR-3), extras and snapshots out of phase 1, open questions 3 and 5 answered. |
+| 0.4 | 2026-11-29 | §5 replaced by `docs/format.md` and the JSON Schema (format 1). Lines gain a separate `comment` count (FR-1.2); errors carry a line (FR-1.5); an unassigned module's component is `null` (FR-2.2); the data file gains `rules` and `findings.complexity_threshold`. |

@@ -1,0 +1,152 @@
+# The shapeof data format, version 1
+
+The data file is the one interface between an extractor and the page (SO-AD-003). Two things
+define it, and both are normative:
+
+- the JSON Schema, [`src/shapeof/format-v1.schema.json`](../src/shapeof/format-v1.schema.json),
+  for every field, its type, and each list's sort key (in the list's `description`);
+- this document, for what a field means and the rules a schema cannot express. Those rules are
+  checked by `shapeof.dataformat.check`.
+
+Two worked examples are in [`examples/data/`](../examples/data): `lending.json`, an invented
+library-loans app with every case below, and `minimal.json`, an empty project outside git.
+
+## Versioning
+
+`format` is an integer, `1` for this version. A reader refuses a data file whose `format` it does
+not know; `dataformat.check` raises `FormatError` for it.
+
+Every object except `extras` is closed (`additionalProperties: false`) and every key is required,
+so almost any change is a new version:
+
+| Change | Version |
+|---|---|
+| A new value in an open string, such as a new box `kind` | same |
+| New keys inside `extras` | same |
+| Clearer wording in a `description` or in this document, with the same meaning | same |
+| A key added, removed or renamed; a type, nullability, sort key, rounding or meaning changed | `format` + 1, and a new schema file `format-v<n>.schema.json` |
+
+## Determinism (SPEC FR-1.6, NFR-5)
+
+- **Writing.** `dataformat.dumps`: keys sorted, two-space indent, UTF-8 without `\u` escapes,
+  one final newline.
+- **Lists.** Every list is sorted ascending by the key its schema `description` names, with no
+  duplicates. The two exceptions keep source order: a class's `bases`, and a `[first, last]`
+  line span. Strings compare by Unicode code point, which is what Python's `<` does; an
+  extractor in another language must do the same (Java's `String.compareTo`, for example,
+  compares UTF-16 code units, which orders differently above U+FFFF). A key with several parts
+  compares part by part, and in `errors` a `null` line sorts before any number.
+- **Floats.** `i`, `a`, `d` and `complexity_mean` are rounded to 3 decimal places with Python's
+  `round`, and written as floats (`0.0`, never `0`), so Python 3.11 to 3.14 write the same bytes.
+  NaN and infinity are not JSON; the writer refuses them.
+- **No absent keys.** A value that does not apply is `null` or `[]`. The fields that can be
+  `null`: `project.commit` and `project.date` (no git repository), `modules[].component` (no
+  component matches), `doc` (no docstring, or `--no-docstrings`), a component's or box's
+  `description` (none in the config), and `errors[].line` (the error has no line).
+- **Paths.** POSIX (`/`), relative to the project root (the folder holding `shapeof.toml`); never
+  absolute, never with `\`, and with no empty, `.` or `..` segment and no trailing `/`, so each
+  file has exactly one spelling. Being relative also keeps a user's own folders out of the file.
+- **Date.** The commit's committer date in UTC, `YYYY-MM-DDTHH:MM:SSZ`. Never the time of the run.
+
+## Modules
+
+- A module's name is its dotted path from the source root it is under: `src/lending/domain.py`
+  under root `src` is `lending.domain`.
+- A package's `__init__.py` is the package itself: `src/lending/__init__.py` is `lending`.
+- A folder without `__init__.py` (a namespace package, PEP 420) still gives its name to the
+  modules inside it (`src/lending/store/memory.py` is `lending.store.memory`), but is not a module
+  itself, so `lending.store` has no entry.
+- An `__init__.py` directly in a source root has no name, and is listed in `errors`. When two
+  files give one name (`a.py` and `a/__init__.py`), the package wins, as in Python, and the other
+  file is listed in `errors`.
+
+## Classes and functions
+
+**Ids.** A class or function id is `<module>:<qualified name>`. The qualified name follows
+Python's `__qualname__`: `Class.method`, `Outer.Inner`, and `outer.<locals>.inner` for a function
+or class defined inside a function. The colon keeps ids unambiguous: `a.b:c` is never confused
+with a module `a.b.c`.
+
+**Repeated names.** When a qualified name is defined more than once in a module, the first
+definition in source order keeps the plain id and the n-th gets `#n`. This covers a property's
+getter and setter (`Loan.due`, `Loan.due#2`), `@overload` stubs and their implementation
+(`parse`, `parse#2`, `parse#3`), and a name defined twice, for example in both branches of an
+`if` (`main`, `main#2`). Things nested in a repeated definition carry its suffix:
+`main#2.<locals>.helper`.
+
+| Case | Example id in `lending.json` |
+|---|---|
+| Nested function | `lending.services:renew.<locals>.check` |
+| Name defined twice | `lending.web.app:main`, `lending.web.app:main#2` |
+| Property getter, setter | `lending.domain:Loan.due`, `lending.domain:Loan.due#2` |
+| `@overload` | `lending.domain:parse`, `parse#2`, `parse#3` |
+| Nested class, its method | `lending.domain:Loan.Status`, `lending.domain:Loan.Status.label` |
+| Unicode names | `lending.web.thème:couleur` |
+
+Lambdas are not recorded. `async def` is recorded like `def`.
+
+**Fields.**
+- `lines` is `[first, last]`: from the `def` or `class` line (decorators excluded) to the last
+  line of the body.
+- `loc` counts the code lines (see Lines) within that span, nested definitions included.
+- `params` counts every parameter in the signature: positional-only, ordinary, `*args`,
+  keyword-only and `**kwargs`, with `self` and `cls` included.
+- `complexity` is McCabe's number for the function's own body, 1 plus one for each decision
+  point listed in SPEC FR-1.4. A nested function's decisions count only towards that nested
+  function.
+- A class's `methods` are the functions defined directly in its body; `bases` are the dotted names
+  of its base expressions in source order (`Generic[T]` gives `Generic`, anything without a
+  dotted name gives `<expr>`), never the expression's text; keyword arguments such as
+  `metaclass=` are not bases.
+- A module's `classes` and `functions` list everything defined in it, at any depth.
+
+## Imports
+
+- `import a.b.c` imports `a.b.c`. `from m import x` imports `m.x` when `m.x` is a module, and `m`
+  otherwise (`x` is then a name inside `m`); `from m import *` imports `m`.
+- A relative import (`from . import x`, `from ..m import y`) is resolved against the importing
+  module's package (for an `__init__.py`, the package itself) and written in absolute form. One
+  that climbs above the top-level package is listed in `errors`, not in `imports`.
+- An import is internal when its module, or the longest dotted prefix of it that is, is a module
+  in the data, and it is recorded as that module. Otherwise it is external, and recorded by its
+  top-level name (`http.server` is `http`; SO-AD-007).
+- Every import counts: at the top of the file, inside functions, and under
+  `if TYPE_CHECKING:`. A module importing itself is dropped.
+- There is one entry per imported module per line: `from typing import Protocol, overload` is one
+  entry, `typing`.
+
+## Lines
+
+Each physical line counts once, as the first that applies:
+1. **code**: it holds part of a statement other than a docstring;
+2. **doc**: it is part of a module, class or function docstring;
+3. **comment**: it holds a comment;
+4. **blank**: anything else.
+
+So `x = 1  # note` is code, and `total = code + comment + doc + blank`. A module's code lines are
+the lines of code that the metrics add up.
+
+## Components and metrics
+
+- A module's `component` is the one component whose globs match its path, or `null` when none
+  does; such modules are also listed in `findings.unassigned`, and the page shows them as
+  `(unassigned)`.
+- `ca`, `ce`, `i`, `a` and `d` are defined in SPEC FR-3.1, and count modules. A component's `loc`
+  adds up its modules' code lines; `complexity_mean` and `complexity_max` are over its functions,
+  and are `0.0` and `0` when it has none.
+- `findings.complex` lists the functions whose complexity is above (strictly greater than)
+  `findings.complexity_threshold`.
+- A component-level cycle lists component names as its members.
+
+## Privacy (SPEC NFR-2, SO-8)
+
+No field holds source text: the file holds names, paths, numbers, one-line text from the config
+and the parser, and the first line of each docstring. In the schema every string has a length
+limit and a pattern that refuses line breaks, and identifiers refuse whitespace, so no field can
+hold a statement or a whole docstring. `tests/test_format.py` puts a two-line docstring into every
+string field of the example and checks that each copy is rejected.
+
+A `doc` is the first non-blank line of the docstring, stripped of surrounding whitespace, and cut
+to 120 characters, counted in Unicode code points: a longer line keeps its first 119 characters, without trailing spaces, and
+ends with `…`. It is `null`
+with `--no-docstrings`.
