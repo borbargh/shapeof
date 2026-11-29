@@ -1,0 +1,51 @@
+# The config of the invented library-loans app that examples/data/lending.json describes.
+
+[project]
+name = "lending"
+roots = ["src"]
+exclude = ["src/**/__pycache__/**"]
+
+[[component]]
+name = "domain"
+paths = ["src/lending/domain.py", "src/lending/services.py"]
+description = "Books, loans and the rules for renewing them."
+
+[[component]]
+name = "store"
+paths = ["src/lending/store/**"]
+description = "Where loans are kept."
+
+[[component]]
+name = "web"
+paths = ["src/lending/web/**"]
+description = "The pages members use."
+
+[[tag]]
+name = "core"
+paths = ["src/lending/domain.py", "src/lending/services.py"]
+
+[[tag]]
+name = "adapter"
+paths = ["src/lending/store/**", "src/lending/web/**"]
+
+[[rule]]
+from = "core"
+to = "adapter"
+reason = "Ports and adapters: the core does no I/O."
+
+[[system.box]]
+id = "app"
+label = "Lending app"
+kind = "service"
+description = "One process serving pages and keeping loans."
+components = ["domain", "store", "web"]
+
+[[system.box]]
+id = "browser"
+label = "Member's browser"
+kind = "external"
+
+[[system.arrow]]
+from = "browser"
+to = "app"
+label = "HTTP"

@@ -13,6 +13,9 @@ The data format is defined by `docs/format.md` and `src/shapeof/format-v1.schema
 to either follows the versioning table in `docs/format.md`, and the examples in `examples/data/`
 must still validate (`tests/test_format.py`).
 
+The config, `shapeof.toml`, is defined by `docs/config.md`; `examples/lending/shapeof.toml` must
+still agree with `examples/data/lending.json` (`tests/test_config.py`).
+
 ## Build and test
 
 ```bash

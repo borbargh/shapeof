@@ -93,7 +93,7 @@
         "lending.domain",
         "lending.services"
       ],
-      "name": "core"
+      "name": "domain"
     },
     {
       "description": "Where loans are kept.",
@@ -156,12 +156,12 @@
         "closing": [
           {
             "from": "store",
-            "to": "core"
+            "to": "domain"
           }
         ],
         "level": "component",
         "members": [
-          "core",
+          "domain",
           "store"
         ]
       },
@@ -404,7 +404,7 @@
         "lending.domain:Loan.Status",
         "lending.domain:Repository"
       ],
-      "component": "core",
+      "component": "domain",
       "doc": "Books, loans, and the repository they are kept in.",
       "functions": [
         "lending.domain:Book.__init__",
@@ -450,7 +450,7 @@
     },
     {
       "classes": [],
-      "component": "core",
+      "component": "domain",
       "doc": "Renew loans under the library's rules.",
       "functions": [
         "lending.services:renew",
@@ -651,7 +651,7 @@
     "boxes": [
       {
         "components": [
-          "core",
+          "domain",
           "store",
           "web"
         ],

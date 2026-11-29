@@ -90,24 +90,29 @@ boxes and arrows (what runs on which machine).
   of the run.
 
 ### FR-2 Project config (`shapeof.toml`)
-- **FR-2.1** `[project]` holds the name, the language, the source roots, and the files or
-  directories to exclude.
+[`config.md`](config.md) is the full reference: keys, defaults, glob syntax, and what the loader
+refuses.
+- **FR-2.1** `[project]` holds the name, the language, the source roots, the globs of files to
+  exclude, and the complexity threshold (FR-3.4). Paths and globs are relative to the folder
+  that holds the config.
 - **FR-2.2** `[[component]]` holds a name, path globs and a description. Every module belongs to
   exactly one component. A module matched by none has no component (`null` in the data file), is
   listed under `findings.unassigned`, and is shown as `(unassigned)`. A module matched by two
   components is a config error.
 - **FR-2.3** `[[tag]]` holds a name and path globs. Tags can overlap: for example `core`,
-  `adapter`, `cli` and `test`.
+  `adapter`, `cli` and `test`. Component and tag names share one namespace, so a name used for
+  both is a config error.
 - **FR-2.4** `[[rule]]` holds a forbidden dependency between tags or components (`from`, `to`,
-  `reason`, and optional `except` globs). Example: from `core` to `adapter`, with the reason
-  "ports and adapters: the core does no I/O".
-- **FR-2.5** `[system]` is the system map: boxes (`id`, `label`, `kind` such as machine, service,
+  `reason`, and optional `except` globs, matched against the importing module's path). Example:
+  from `core` to `adapter`, with the reason "ports and adapters: the core does no I/O".
+- **FR-2.5** `[system]` is the system map, written as `[[system.box]]` and `[[system.arrow]]`: boxes (`id`, `label`, `kind` such as machine, service,
   store or external, `description`, and optional `components`) and arrows (`from`, `to`, `label`,
   for example "WebSocket", "HTTP" or "SQL"). The map is hand-written, because code does not say
   what runs where. It lives in `shapeof.toml`.
 - **FR-2.6** `[[extra]]` holds an optional command that prints JSON in a documented shape, attached
   to modules: for example a mapping from test files to the acceptance criteria they cover. Extras
-  are opt-in and run only from the config, never by discovery. Not in phase 1.
+  are opt-in and run only from the config, never by discovery. Not in phase 1: until then, a
+  config with `[[extra]]` is refused.
 
 ### FR-3 Metrics
 - **FR-3.1** Per component, and per module, it computes:
@@ -273,3 +278,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.2 | 2026-11-28 | Named shapeof (the name archview was taken); MIT licence; the two archview projects added to the comparison (FR-6.1). |
 | 0.3 | 2026-11-29 | Moved into this repository and made generic. Phase 1 interpretations recorded: external imports by top-level name (FR-1.2, SO-AD-007), Ca and Ce count modules (FR-3.1), overlapping components are an error (FR-2.2), cycle closing edges defined (FR-3.2), renderer-generated tables and charts (FR-4.10), dev-only test dependencies allowed (NFR-3), extras and snapshots out of phase 1, open questions 3 and 5 answered. |
 | 0.4 | 2026-11-29 | §5 replaced by `docs/format.md` and the JSON Schema (format 1). Lines gain a separate `comment` count (FR-1.2); errors carry a line (FR-1.5); an unassigned module's component is `null` (FR-2.2); the data file gains `rules` and `findings.complexity_threshold`. |
+| 0.5 | 2026-11-29 | FR-2 refers to `docs/config.md`. The complexity threshold lives in `[project]` (FR-2.1); component and tag names share one namespace (FR-2.3); `except` globs match the importing module (FR-2.4); the system map is `[[system.box]]` and `[[system.arrow]]` (FR-2.5); `[[extra]]` is refused until supported (FR-2.6). |
