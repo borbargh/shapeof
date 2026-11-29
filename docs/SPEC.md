@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.14 (2026-11-29) |
+| Status | Draft v0.15 (2026-11-29) |
 | Owner | the repository owner (borbargh) |
 | Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
 | Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
@@ -159,6 +159,14 @@ refuses.
   is focusable, and its name, docstring line and metrics show on hover or focus.
 - **FR-4.4 Dependency graph:** at component level, or module level within a component.
   Rule-breaking edges are red, cycle edges are highlighted, and edge width counts the imports.
+  An edge's weight is the number of import lines from one unit into the other, and is written on
+  it; modules in no component are left out of the component graph, as from component cycles.
+  "Cycle edges" are the closing edges of `findings.cycles`. Rule-breaking edges are dashed and
+  closing edges dotted (dash-dot for both), so neither depends on colour, and each edge's rules
+  and cycle are in its details and in a table. The layout is layered, never simulated: the
+  closing edges set aside, longest-path layers, waypoints for edges that skip a layer, and a fixed
+  number of barycenter sweeps with ties by name. Each component's module graph is in a
+  `<details>` below the component graph.
 - **FR-4.5 Main-sequence chart:** each component as a point on I (x) and A (y), with the zone of
   pain (low I, low A) and the zone of uselessness (high I, high A) shaded, and the main sequence
   drawn.
@@ -308,3 +316,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.12 | 2026-11-29 | FR-1.7 added: the exit codes and messages of `shapeof extract`. FR-5.1: the commit is `HEAD` of the git repository holding the project root, read from disk as it is (`docs/format.md`, Commit). The status line gives the current version. |
 | 0.13 | 2026-11-29 | FR-4.1: the page's Content-Security-Policy, the refusal of a data file the format checks reject (exit 2), escaping of text from the data, and `--history` deferred to the trends view. |
 | 0.14 | 2026-11-29 | FR-4.3: the package map's layout, colour steps and details on hover or focus. FR-4.1: the script runs by its hash. `docs/format.md`: no repeated keys, and `dataformat.check` also checks the schema's structure, so the page refuses a file missing a key instead of failing on it. |
+| 0.15 | 2026-11-29 | FR-4.4: edge weights, what cycle edges are, the dash patterns, the layered layout, and module graphs in `<details>`. |

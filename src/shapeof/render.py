@@ -11,7 +11,7 @@ import hashlib
 import json
 from html import escape
 
-from shapeof import dataformat, package_map
+from shapeof import dataformat, dependency_graph, package_map
 
 VIEWS = [
     ("package-map", "Package map", "components and modules, sized by lines of code"),
@@ -21,22 +21,25 @@ VIEWS = [
 ]
 POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'"
 
-# The page's script. It only copies a module's details, already in the page as its <title>, into
-# the details panel on hover or focus; it writes text, never markup. No "</" may appear in it.
+# The page's script. For each drawing that names a details panel (data-panel), it copies the
+# details of the box or arrow under the pointer or the focus, already in the page as that item's
+# <title>, into the panel; it writes text, never markup. No "</" may appear in it.
 SCRIPT = """
 "use strict";
 (function () {
-  var panel = document.getElementById("package-detail");
-  var map = document.getElementById("package-svg");
-  if (!panel || !map) { return; }
-  panel.hidden = false;
-  function show(event) {
-    var module = event.target.closest ? event.target.closest(".m") : null;
-    var title = module ? module.querySelector("title") : null;
-    if (title) { panel.textContent = title.textContent; }
-  }
-  map.addEventListener("mouseover", show);
-  map.addEventListener("focusin", show);
+  var drawings = document.querySelectorAll("svg[data-panel]");
+  Array.prototype.forEach.call(drawings, function (drawing) {
+    var panel = document.getElementById(drawing.getAttribute("data-panel"));
+    if (!panel) { return; }
+    panel.hidden = false;
+    function show(event) {
+      var item = event.target.closest ? event.target.closest("[tabindex]") : null;
+      var title = item ? item.querySelector("title") : null;
+      if (title) { panel.textContent = title.textContent; }
+    }
+    drawing.addEventListener("mouseover", show);
+    drawing.addEventListener("focusin", show);
+  });
 })();
 """
 
@@ -77,10 +80,10 @@ def render(doc: dict) -> str:
     project, tool = doc["project"], doc["tool"]
     name = escape(project["name"])
     nav = [f'<a href="#{view}">{title}</a>' for view, title, _ in VIEWS]
-    sections = [package_map.section(doc)] + [
+    sections = [package_map.section(doc), dependency_graph.section(doc)] + [
         f'<section id="{view}">\n<h2>{title}</h2>\n'
         f'<p class="placeholder">This view, {about}, comes in a later version of shapeof.</p>\n</section>'
-        for view, title, about in VIEWS[1:]
+        for view, title, about in VIEWS[2:]
     ]
     if doc["errors"]:
         nav.append(f'<a href="#errors">Errors ({len(doc["errors"])})</a>')
@@ -94,7 +97,7 @@ def render(doc: dict) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<meta name="referrer" content="no-referrer">',
         f"<title>{name} — shapeof</title>",
-        f"<style>{STYLE}{package_map.style()}</style>",
+        f"<style>{STYLE}{package_map.style()}{dependency_graph.style()}</style>",
         "</head>",
         "<body>",
         f'<header id="header">\n<h1>{name}</h1>\n<p class="facts">{_facts(project, tool)}</p>\n</header>',
