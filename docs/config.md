@@ -12,7 +12,8 @@ of the invented app that [`examples/data/lending.json`](../examples/data/lending
 
 Every path and glob is relative to the **project root**, the folder that holds `shapeof.toml`,
 and is written in POSIX form: `/` between segments, no leading `/`, no `\`, no drive letter, and
-no empty, `.` or `..` segment. A glob matches a whole path:
+no empty, `.` or `..` segment. A glob is at most 512 characters and a root at most 1024, the
+caps of the data format. A glob matches a whole path:
 
 | Pattern | Matches |
 |---|---|
@@ -30,7 +31,7 @@ So `src/**` matches every file under `src`, `**/test_*.py` matches `test_a.py` a
 |---|---|---|---|
 | `name` | yes | | The project's name, one line of text |
 | `language` | no | `"python"` | The only language so far |
-| `roots` | no | `["."]` | The source roots: module names are dotted paths from these folders |
+| `roots` | no | `["."]` | The source roots: module names are dotted paths from these folders. No root twice, and none inside another (`"."` holds every other folder), so each file has one name |
 | `exclude` | no | `[]` | Globs of files to skip |
 | `complexity_threshold` | no | `10` | A function above this complexity is a finding (FR-3.4); a whole number, 1 or more |
 
@@ -64,7 +65,9 @@ Tags can overlap: a file has every tag whose globs match it.
 | `except` | no | Globs of importing files the rule does not apply to |
 
 A rule forbids every import from a module in `from` (in the component, or with the tag) to a
-module in `to`, unless the importing module's path matches an `except` glob.
+module in `to`, unless the importing module's path matches an `except` glob. When `from` and `to`
+are the same name, the rule forbids imports between modules of that name: with a tag `plugin`,
+"plugins do not import each other"; with a component, any import inside it.
 
 ## `[[system.box]]` and `[[system.arrow]]`
 
@@ -102,6 +105,11 @@ The loader stops at the first problem and names where it is (for example
 - a path or glob that is not relative POSIX, a name or text that breaks the rules above;
 - a duplicate name, a rule end that is not a component or tag, a box component that is not a
   component, an arrow end that is not a box;
+- anything listed twice that the data file must hold once: two rules with the same `from`, `to`
+  and `reason`, two arrows with the same `from`, `to` and `label`, a box component, or an
+  `except` glob, listed twice in one list; a root listed twice or inside another root;
 - `[[extra]]`, which this version of shapeof does not support yet (FR-2.6).
 
-It does not check that the roots exist; extraction does.
+It does not check that the roots exist, and it cannot tell in general whether two components'
+globs overlap. Extraction checks both: a missing root, or a file that two components match, is
+an error then, naming the file and both components.

@@ -10,6 +10,8 @@ from pathlib import Path
 DEFAULT_COMPLEXITY_THRESHOLD = 10
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,128}")
 TEXT_MAX = 500
+GLOB_MAX = 512  # the data format's caps (format-v1.schema.json)
+PATH_MAX = 1024
 
 
 class ConfigError(ValueError):
@@ -152,7 +154,7 @@ def _text(value, where: str) -> str:
         raise ConfigError(f"{where}: must be a string")
     if not value.strip():
         raise ConfigError(f"{where}: must not be empty")
-    if any(c in value for c in "\r\n  "):
+    if any(c in value for c in "\r\n\u2028\u2029"):
         raise ConfigError(f"{where}: must be one line")
     if len(value) > TEXT_MAX:
         raise ConfigError(f"{where}: at most {TEXT_MAX} characters")
@@ -179,13 +181,16 @@ def _relative_path(value, where: str, glob: bool) -> str:
         or value.startswith("/")
         or re.match(r"[A-Za-z]:", value)
         or any(s in ("", ".", "..") for s in segments)
-        or any(c in value for c in "\r\n  ")
+        or any(c in value for c in "\r\n\u2028\u2029")
     ):
         kind = "glob" if glob else "path"
         raise ConfigError(
             f"{where}: must be a relative POSIX {kind} with no empty, '.' or '..' segment, "
             f"got {value!r}"
         )
+    cap = GLOB_MAX if glob else PATH_MAX
+    if len(value) > cap:
+        raise ConfigError(f"{where}: at most {cap} characters")
     return value
 
 
@@ -197,8 +202,30 @@ def _list(value, where: str, item, *, non_empty: bool = False) -> tuple:
     return tuple(item(v, f"{where}[{i}]") for i, v in enumerate(value))
 
 
+def _no_repeats(items: tuple, where: str) -> tuple:
+    for i, item in enumerate(items):
+        if item in items[:i]:
+            raise ConfigError(f"{where}[{i}]: {item!r} is listed twice")
+    return items
+
+
 def _globs(value, where: str, *, non_empty: bool = False) -> tuple[str, ...]:
     return _list(value, where, lambda v, w: _relative_path(v, w, glob=True), non_empty=non_empty)
+
+
+def _no_repeated_tables(items: list, where: str) -> None:
+    for i, item in enumerate(items):
+        if item in items[:i]:
+            raise ConfigError(f"{where}[{i}]: the same as {where}[{items.index(item)}]")
+
+
+def _check_roots(roots: tuple[str, ...]) -> None:
+    """No root twice, and none inside another, so each file has one module name."""
+    _no_repeats(roots, "project.roots")
+    for i, root in enumerate(roots):
+        for other in roots:
+            if other != root and (other == "." or root.startswith(other + "/")):
+                raise ConfigError(f"project.roots[{i}]: {root!r} is inside the root {other!r}")
 
 
 def _unique(name: str, seen: dict[str, str], where: str) -> None:
@@ -222,6 +249,7 @@ def _parse(raw: dict, root: Path) -> Config:
         raise ConfigError(f"project.complexity_threshold: must be a whole number of 1 or more, got {threshold!r}")
     roots = _list(p.get("roots", ["."]), "project.roots",
                   lambda v, w: _relative_path(v, w, glob=False), non_empty=True)
+    _check_roots(roots)
 
     names: dict[str, str] = {}
     components = []
@@ -257,7 +285,9 @@ def _parse(raw: dict, root: Path) -> Config:
                 raise ConfigError(f"{where}.{end}: {name!r} is not a component or tag")
             ends.append(name)
         rules.append(Rule(ends[0], ends[1], _text(r["reason"], f"{where}.reason"),
-                          _globs(r.get("except", []), f"{where}.except")))
+                          _no_repeats(_globs(r.get("except", []), f"{where}.except"),
+                                      f"{where}.except")))
+    _no_repeated_tables([(r.from_, r.to, r.reason) for r in rules], "rule")
 
     system = _table(raw.get("system", {}), "system", set(), {"box", "arrow"})
     boxes, box_ids = [], {}
@@ -278,7 +308,8 @@ def _parse(raw: dict, root: Path) -> Config:
             _text(b["label"], f"{where}.label"),
             _name(b["kind"], f"{where}.kind"),
             None if description is None else _text(description, f"{where}.description"),
-            _list(b.get("components", []), f"{where}.components", component),
+            _no_repeats(_list(b.get("components", []), f"{where}.components", component),
+                        f"{where}.components"),
         ))
     arrows = []
     for i, a in enumerate(_tables(system, "arrow", "system.arrow")):
@@ -291,6 +322,7 @@ def _parse(raw: dict, root: Path) -> Config:
                 raise ConfigError(f"{where}.{end}: {name!r} is not a box")
             ends.append(name)
         arrows.append(Arrow(ends[0], ends[1], _text(a["label"], f"{where}.label")))
+    _no_repeated_tables(arrows, "system.arrow")
 
     return Config(
         root=root,

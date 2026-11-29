@@ -157,6 +157,15 @@ BAD = [
     ("parent_root", MINIMAL.replace('name = "tiny"', 'name = "tiny"\nroots = ["../src"]'), "project.roots\\[0\\]"),
     ("threshold_zero", MINIMAL.replace('name = "tiny"', 'name = "tiny"\ncomplexity_threshold = 0'), "project.complexity_threshold"),
     ("threshold_bool", MINIMAL.replace('name = "tiny"', 'name = "tiny"\ncomplexity_threshold = true'), "project.complexity_threshold"),
+    ("duplicate_rule", MINIMAL + '\n[[rule]]\nfrom = "app"\nto = "app"\nreason = "r"\n' * 2, "rule\\[1\\]: the same as rule\\[0\\]"),
+    ("duplicate_except", MINIMAL + '\n[[rule]]\nfrom = "app"\nto = "app"\nreason = "r"\nexcept = ["a/**", "a/**"]\n', "rule\\[0\\].except\\[1\\]: 'a/\\*\\*' is listed twice"),
+    ("duplicate_box_component", MINIMAL + '\n[[system.box]]\nid = "b"\nlabel = "B"\nkind = "service"\ncomponents = ["app", "app"]\n', "system.box\\[0\\].components\\[1\\]: 'app' is listed twice"),
+    ("duplicate_arrow", MINIMAL + '\n[[system.box]]\nid = "b"\nlabel = "B"\nkind = "service"\n' + '\n[[system.arrow]]\nfrom = "b"\nto = "b"\nlabel = "SQL"\n' * 2, "system.arrow\\[1\\]: the same as system.arrow\\[0\\]"),
+    ("duplicate_root", MINIMAL.replace('name = "tiny"', 'name = "tiny"\nroots = ["src", "src"]'), "project.roots\\[1\\]: 'src' is listed twice"),
+    ("nested_root", MINIMAL.replace('name = "tiny"', 'name = "tiny"\nroots = ["src/lib", "src"]'), "project.roots\\[0\\]: 'src/lib' is inside the root 'src'"),
+    ("dot_root_with_other", MINIMAL.replace('name = "tiny"', 'name = "tiny"\nroots = [".", "src"]'), "project.roots\\[1\\]: 'src' is inside the root '.'"),
+    ("long_glob", MINIMAL.replace('["**"]', '["' + "a" * 510 + '/**"]'), "component\\[0\\].paths\\[0\\]: at most 512"),
+    ("long_root", MINIMAL.replace('name = "tiny"', 'name = "tiny"\nroots = ["' + "a" * 1025 + '"]'), "project.roots\\[0\\]: at most 1024"),
     ("threshold_string", MINIMAL.replace('name = "tiny"', 'name = "tiny"\ncomplexity_threshold = "10"'), "project.complexity_threshold"),
 ]
 
@@ -165,6 +174,38 @@ BAD = [
 def test_bad_config_is_refused_with_its_location(tmp_path, text, message):
     with pytest.raises(ConfigError, match=message):
         load_text(tmp_path, text)
+
+
+def test_sibling_roots_and_a_rule_to_itself_are_allowed(tmp_path):
+    """Roots that only share a prefix are not nested; a rule may forbid imports within one name."""
+    cfg = load_text(
+        tmp_path,
+        MINIMAL.replace('name = "tiny"', 'name = "tiny"\nroots = ["src", "src2", "lib/a", "lib/b"]')
+        + '\n[[rule]]\nfrom = "app"\nto = "app"\nreason = "Modules in app stay independent."\n',
+    )
+    assert cfg.roots == ("src", "src2", "lib/a", "lib/b")
+    assert cfg.rules[0].from_ == cfg.rules[0].to == "app"
+
+
+def test_glob_and_root_at_their_caps_are_allowed(tmp_path):
+    cfg = load_text(
+        tmp_path,
+        MINIMAL.replace('["**"]', '["' + "a" * 509 + '/**"]').replace(
+            'name = "tiny"', 'name = "tiny"\nroots = ["' + "a" * 1024 + '"]'
+        ),
+    )
+    assert len(cfg.components[0].paths[0]) == 512
+    assert len(cfg.roots[0]) == 1024
+
+
+def test_source_has_no_invisible_line_separators():
+    """U+2028 and U+2029 are written as escapes, never as the characters themselves."""
+    offenders = [
+        str(path.relative_to(ROOT))
+        for path in sorted((ROOT / "src").rglob("*.py")) + sorted((ROOT / "tests").rglob("*.py"))
+        if "\u2028" in path.read_text(encoding="utf-8") or "\u2029" in path.read_text(encoding="utf-8")
+    ]
+    assert offenders == []
 
 
 def test_missing_file_is_a_config_error(tmp_path):
