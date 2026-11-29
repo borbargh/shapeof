@@ -86,8 +86,9 @@ boxes and arrows (what runs on which machine).
   line of its docstring.
 - **FR-1.5** A file that does not parse is listed under `errors`, with its path, the line and the
   parser's message. The run goes on and exits 0 unless `--strict` is given.
-- **FR-1.6** The output is deterministic: the same commit and config give a byte-identical data
-  file, with sorted keys and sorted lists. The date recorded is the commit's date, never the time
+- **FR-1.6** The output is deterministic: the same commit, config and Python minor version give
+  a byte-identical data file (the parser's grammar is that of the running Python; see
+  `docs/format.md`, Parsing), with sorted keys and sorted lists. The date recorded is the commit's date, never the time
   of the run.
 
 ### FR-2 Project config (`shapeof.toml`)
@@ -281,3 +282,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.4 | 2026-11-29 | §5 replaced by `docs/format.md` and the JSON Schema (format 1). Lines gain a separate `comment` count (FR-1.2); errors carry a line (FR-1.5); an unassigned module's component is `null` (FR-2.2); the data file gains `rules` and `findings.complexity_threshold`. |
 | 0.5 | 2026-11-29 | FR-2 refers to `docs/config.md`. The complexity threshold lives in `[project]` (FR-2.1); component and tag names share one namespace (FR-2.3); `except` globs match the importing module (FR-2.4); the system map is `[[system.box]]` and `[[system.arrow]]` (FR-2.5); `[[extra]]` is refused until supported (FR-2.6). |
 | 0.6 | 2026-11-29 | FR-1.1: symlinks are never followed. `docs/format.md` adds the rules for left-out files (hidden, excluded, symlinks, names that are not identifiers), roots giving one name, NFKC names, decoding (PEP 263, BOM; whatever Python refuses is an error), and wholly excluded folders, which are not entered (NFR-4). |
+| 0.7 | 2026-11-29 | FR-1.6: determinism holds for the same Python minor version, since parsing uses the running Python's grammar. `docs/format.md` adds Parsing, line ends, what is a docstring, and that `__import__` and `importlib` calls are not imports. |

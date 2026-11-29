@@ -122,11 +122,17 @@ Lambdas are not recorded. `async def` is recorded like `def`.
 
 ## Imports
 
-- `import a.b.c` imports `a.b.c`. `from m import x` imports `m.x` when `m.x` is a module, and `m`
-  otherwise (`x` is then a name inside `m`); `from m import *` imports `m`.
+- `import a.b.c` imports `a.b.c`, and so does `import a.b.c as d`. `from m import x` imports
+  `m.x` when `m.x` is a module, and `m` otherwise (`x` is then a name inside `m`);
+  `from m import *` imports `m`.
+- Only `import` and `from … import` statements are imports. Calls such as `__import__("m")` or
+  `importlib.import_module("m")` are not, since their argument is known only when the code runs
+  (SPEC §9, dynamic imports).
 - A relative import (`from . import x`, `from ..m import y`) is resolved against the importing
   module's package (for an `__init__.py`, the package itself) and written in absolute form. One
-  that climbs above the top-level package is listed in `errors`, not in `imports`.
+  that climbs above the top-level package (including any relative import in a top-level module,
+  which has no package) is listed in `errors` with its line, not in `imports`; the rest of the
+  module is still extracted.
 - An import is internal when its module, or the longest dotted prefix of it that is, is a module
   in the data, and it is recorded as that module. Otherwise it is external, and recorded by its
   top-level name (`http.server` is `http`; SO-AD-007).
@@ -145,6 +151,30 @@ Each physical line counts once, as the first that applies:
 
 So `x = 1  # note` is code, and `total = code + comment + doc + blank`. A module's code lines are
 the lines of code that the metrics add up.
+
+- **Line ends** are `\n`, `\r\n` and a lone `\r`, as Python reads them. A form feed, and the
+  characters `str.splitlines` also splits on (such as U+2028), are not line ends. A last line
+  without a final newline still counts; an empty file has no lines.
+- **Docstrings.** A docstring is a plain string literal that is the first statement of a module,
+  class or function, including an implicitly joined or parenthesized one; all of its lines,
+  from its first character to its last (parentheses included), are doc unless they hold code. A
+  bytes literal or an f-string first is not a docstring, so it is code.
+- A line inside a multi-line string that is not a docstring is code, and a backslash
+  continuation makes both lines code.
+
+## Parsing
+
+A module is parsed with `ast` from the standard library of the Python that runs shapeof, so
+**the result depends on that Python's minor version**: a file using syntax newer than it (for
+example `type X = int`, PEP 695, parsed from Python 3.12) is an error under an older one. Run
+shapeof with a Python at least as new as the project's. Two runs give the same bytes when the
+commit, the config and the Python minor version are the same (SPEC FR-1.6).
+
+A file that does not parse is listed in `errors`, with the parser's line (or `null` when it has
+none, for example for a null byte) and its message, and is left out of `modules`; the rest is
+extracted (SO-5). The message is the parser's own, made one line: it may quote one name or
+character from the file (`invalid character '€' (U+20AC)`), never a line of it. Warnings the
+parser raises, such as `SyntaxWarning` for an invalid escape, are not shown.
 
 ## Components and metrics
 
