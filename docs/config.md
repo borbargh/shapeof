@@ -111,5 +111,6 @@ The loader stops at the first problem and names where it is (for example
 - `[[extra]]`, which this version of shapeof does not support yet (FR-2.6).
 
 It does not check that the roots exist, and it cannot tell in general whether two components'
-globs overlap. Extraction checks both: a missing root, or a file that two components match, is
-an error then, naming the file and both components.
+globs overlap. Extraction checks both: a root that is missing, is a file, or is a symlink, and a
+file that two components match, are config errors then, the last naming the file and both
+components.

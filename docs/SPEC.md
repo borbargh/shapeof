@@ -69,7 +69,8 @@ boxes and arrows (what runs on which machine).
 ### FR-1 Python extractor
 - **FR-1.1** `shapeof extract --config shapeof.toml --out data.json` parses every `.py` file
   under the configured roots with the standard library's `ast`. It never imports or runs project
-  code.
+  code, and never follows a symlink. `docs/format.md` (Modules) says how files are named, which
+  are left out, and how they are decoded.
 - **FR-1.2** Per module, it records: dotted name, path, lines (total, code, comment, doc and
   blank, each line counted once), the first line of the module docstring, and imports resolved to
   internal modules or marked external. An external import records its top-level import name (for example
@@ -279,3 +280,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.3 | 2026-11-29 | Moved into this repository and made generic. Phase 1 interpretations recorded: external imports by top-level name (FR-1.2, SO-AD-007), Ca and Ce count modules (FR-3.1), overlapping components are an error (FR-2.2), cycle closing edges defined (FR-3.2), renderer-generated tables and charts (FR-4.10), dev-only test dependencies allowed (NFR-3), extras and snapshots out of phase 1, open questions 3 and 5 answered. |
 | 0.4 | 2026-11-29 | §5 replaced by `docs/format.md` and the JSON Schema (format 1). Lines gain a separate `comment` count (FR-1.2); errors carry a line (FR-1.5); an unassigned module's component is `null` (FR-2.2); the data file gains `rules` and `findings.complexity_threshold`. |
 | 0.5 | 2026-11-29 | FR-2 refers to `docs/config.md`. The complexity threshold lives in `[project]` (FR-2.1); component and tag names share one namespace (FR-2.3); `except` globs match the importing module (FR-2.4); the system map is `[[system.box]]` and `[[system.arrow]]` (FR-2.5); `[[extra]]` is refused until supported (FR-2.6). |
+| 0.6 | 2026-11-29 | FR-1.1: symlinks are never followed. `docs/format.md` adds the rules for left-out files (hidden, excluded, symlinks, names that are not identifiers), roots giving one name, NFKC names, and decoding (PEP 263, BOM). |
