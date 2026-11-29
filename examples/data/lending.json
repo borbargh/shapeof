@@ -1,0 +1,636 @@
+{
+  "classes": [
+    {
+      "abstract": false,
+      "bases": [],
+      "doc": "A book that members can borrow.",
+      "id": "lending.domain:Book",
+      "lines": [
+        7,
+        11
+      ],
+      "methods": [
+        "lending.domain:Book.__init__"
+      ]
+    },
+    {
+      "abstract": false,
+      "bases": [],
+      "doc": "One member's loan of one book.",
+      "id": "lending.domain:Loan",
+      "lines": [
+        14,
+        29
+      ],
+      "methods": [
+        "lending.domain:Loan.due",
+        "lending.domain:Loan.due#2"
+      ]
+    },
+    {
+      "abstract": false,
+      "bases": [],
+      "doc": "Where a loan stands.",
+      "id": "lending.domain:Loan.Status",
+      "lines": [
+        16,
+        21
+      ],
+      "methods": [
+        "lending.domain:Loan.Status.label"
+      ]
+    },
+    {
+      "abstract": true,
+      "bases": [
+        "Protocol"
+      ],
+      "doc": "Where loans are kept.",
+      "id": "lending.domain:Repository",
+      "lines": [
+        32,
+        34
+      ],
+      "methods": [
+        "lending.domain:Repository.add"
+      ]
+    },
+    {
+      "abstract": false,
+      "bases": [
+        "Repository"
+      ],
+      "doc": "Loans kept in a dict.",
+      "id": "lending.store.memory:MemoryRepository",
+      "lines": [
+        5,
+        16
+      ],
+      "methods": [
+        "lending.store.memory:MemoryRepository.__init__",
+        "lending.store.memory:MemoryRepository.add",
+        "lending.store.memory:MemoryRepository.get"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "description": "Books, loans and the rules for renewing them.",
+      "metrics": {
+        "a": 0.25,
+        "ca": 2,
+        "ce": 1,
+        "classes": 4,
+        "complexity_max": 11,
+        "complexity_mean": 2.2,
+        "d": 0.417,
+        "functions": 10,
+        "i": 0.333,
+        "loc": 56,
+        "modules": 2
+      },
+      "modules": [
+        "lending.domain",
+        "lending.services"
+      ],
+      "name": "core"
+    },
+    {
+      "description": "Where loans are kept.",
+      "metrics": {
+        "a": 0.0,
+        "ca": 2,
+        "ce": 1,
+        "classes": 1,
+        "complexity_max": 2,
+        "complexity_mean": 1.333,
+        "d": 0.667,
+        "functions": 3,
+        "i": 0.333,
+        "loc": 9,
+        "modules": 1
+      },
+      "modules": [
+        "lending.store.memory"
+      ],
+      "name": "store"
+    },
+    {
+      "description": "The pages members use.",
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 2,
+        "classes": 0,
+        "complexity_max": 1,
+        "complexity_mean": 1.0,
+        "d": 0.0,
+        "functions": 2,
+        "i": 1.0,
+        "loc": 10,
+        "modules": 2
+      },
+      "modules": [
+        "lending.web",
+        "lending.web.app"
+      ],
+      "name": "web"
+    }
+  ],
+  "errors": [
+    {
+      "line": 3,
+      "message": "invalid syntax",
+      "path": "src/lending/web/broken.py"
+    }
+  ],
+  "extras": {},
+  "findings": {
+    "complex": [
+      "lending.services:renew"
+    ],
+    "complexity_threshold": 10,
+    "cycles": [
+      {
+        "closing": [
+          {
+            "from": "store",
+            "to": "core"
+          }
+        ],
+        "level": "component",
+        "members": [
+          "core",
+          "store"
+        ]
+      },
+      {
+        "closing": [
+          {
+            "from": "lending.store.memory",
+            "to": "lending.domain"
+          }
+        ],
+        "level": "module",
+        "members": [
+          "lending.domain",
+          "lending.store.memory"
+        ]
+      }
+    ],
+    "unassigned": [
+      "lending"
+    ],
+    "violations": [
+      {
+        "from": "core",
+        "imports": "lending.store.memory",
+        "line": 4,
+        "module": "lending.domain",
+        "reason": "Ports and adapters: the core does no I/O.",
+        "to": "adapter"
+      }
+    ]
+  },
+  "format": 1,
+  "functions": [
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.domain:Book.__init__",
+      "lines": [
+        9,
+        11
+      ],
+      "loc": 3,
+      "params": 3
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.domain:Loan.Status.label",
+      "lines": [
+        20,
+        21
+      ],
+      "loc": 2,
+      "params": 1
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.domain:Loan.due",
+      "lines": [
+        24,
+        25
+      ],
+      "loc": 2,
+      "params": 1
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.domain:Loan.due#2",
+      "lines": [
+        28,
+        29
+      ],
+      "loc": 2,
+      "params": 2
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.domain:Repository.add",
+      "lines": [
+        34,
+        34
+      ],
+      "loc": 1,
+      "params": 2
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.domain:parse",
+      "lines": [
+        38,
+        38
+      ],
+      "loc": 1,
+      "params": 1
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.domain:parse#2",
+      "lines": [
+        40,
+        40
+      ],
+      "loc": 1,
+      "params": 1
+    },
+    {
+      "complexity": 2,
+      "doc": "Read a loan from its text form.",
+      "id": "lending.domain:parse#3",
+      "lines": [
+        41,
+        46
+      ],
+      "loc": 4,
+      "params": 1
+    },
+    {
+      "complexity": 11,
+      "doc": "Renew a loan if the rules allow it.",
+      "id": "lending.services:renew",
+      "lines": [
+        5,
+        40
+      ],
+      "loc": 27,
+      "params": 3
+    },
+    {
+      "complexity": 2,
+      "doc": null,
+      "id": "lending.services:renew.<locals>.check",
+      "lines": [
+        8,
+        10
+      ],
+      "loc": 3,
+      "params": 1
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.store.memory:MemoryRepository.__init__",
+      "lines": [
+        7,
+        8
+      ],
+      "loc": 2,
+      "params": 1
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.store.memory:MemoryRepository.add",
+      "lines": [
+        10,
+        11
+      ],
+      "loc": 2,
+      "params": 2
+    },
+    {
+      "complexity": 2,
+      "doc": "Return the loan for a book, or None.",
+      "id": "lending.store.memory:MemoryRepository.get",
+      "lines": [
+        13,
+        16
+      ],
+      "loc": 3,
+      "params": 2
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.web.app:main",
+      "lines": [
+        8,
+        10
+      ],
+      "loc": 2,
+      "params": 0
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.web.app:main#2",
+      "lines": [
+        12,
+        14
+      ],
+      "loc": 3,
+      "params": 0
+    }
+  ],
+  "modules": [
+    {
+      "classes": [],
+      "component": null,
+      "doc": "Lend books to members.",
+      "functions": [],
+      "imports": [],
+      "lines": {
+        "blank": 0,
+        "code": 0,
+        "comment": 0,
+        "doc": 1,
+        "total": 1
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 0,
+        "d": 1.0,
+        "i": 0.0
+      },
+      "name": "lending",
+      "path": "src/lending/__init__.py",
+      "tags": []
+    },
+    {
+      "classes": [
+        "lending.domain:Book",
+        "lending.domain:Loan",
+        "lending.domain:Loan.Status",
+        "lending.domain:Repository"
+      ],
+      "component": "core",
+      "doc": "Books, loans, and the repository they are kept in.",
+      "functions": [
+        "lending.domain:Book.__init__",
+        "lending.domain:Loan.Status.label",
+        "lending.domain:Loan.due",
+        "lending.domain:Loan.due#2",
+        "lending.domain:Repository.add",
+        "lending.domain:parse",
+        "lending.domain:parse#2",
+        "lending.domain:parse#3"
+      ],
+      "imports": [
+        {
+          "internal": false,
+          "line": 3,
+          "module": "typing"
+        },
+        {
+          "internal": true,
+          "line": 4,
+          "module": "lending.store.memory"
+        }
+      ],
+      "lines": {
+        "blank": 12,
+        "code": 27,
+        "comment": 1,
+        "doc": 6,
+        "total": 46
+      },
+      "metrics": {
+        "a": 0.25,
+        "ca": 2,
+        "ce": 1,
+        "d": 0.417,
+        "i": 0.333
+      },
+      "name": "lending.domain",
+      "path": "src/lending/domain.py",
+      "tags": [
+        "core"
+      ]
+    },
+    {
+      "classes": [],
+      "component": "core",
+      "doc": "Renew loans under the library's rules.",
+      "functions": [
+        "lending.services:renew",
+        "lending.services:renew.<locals>.check"
+      ],
+      "imports": [
+        {
+          "internal": false,
+          "line": 2,
+          "module": "datetime"
+        },
+        {
+          "internal": true,
+          "line": 3,
+          "module": "lending.domain"
+        }
+      ],
+      "lines": {
+        "blank": 6,
+        "code": 29,
+        "comment": 3,
+        "doc": 2,
+        "total": 40
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 1,
+        "ce": 1,
+        "d": 0.5,
+        "i": 0.5
+      },
+      "name": "lending.services",
+      "path": "src/lending/services.py",
+      "tags": [
+        "core"
+      ]
+    },
+    {
+      "classes": [
+        "lending.store.memory:MemoryRepository"
+      ],
+      "component": "store",
+      "doc": "Keep loans in memory, for tests and demos.",
+      "functions": [
+        "lending.store.memory:MemoryRepository.__init__",
+        "lending.store.memory:MemoryRepository.add",
+        "lending.store.memory:MemoryRepository.get"
+      ],
+      "imports": [
+        {
+          "internal": true,
+          "line": 2,
+          "module": "lending.domain"
+        }
+      ],
+      "lines": {
+        "blank": 4,
+        "code": 9,
+        "comment": 0,
+        "doc": 3,
+        "total": 16
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 2,
+        "ce": 1,
+        "d": 0.667,
+        "i": 0.333
+      },
+      "name": "lending.store.memory",
+      "path": "src/lending/store/memory.py",
+      "tags": [
+        "adapter"
+      ]
+    },
+    {
+      "classes": [],
+      "component": "web",
+      "doc": null,
+      "functions": [],
+      "imports": [],
+      "lines": {
+        "blank": 0,
+        "code": 0,
+        "comment": 0,
+        "doc": 0,
+        "total": 0
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 0,
+        "d": 1.0,
+        "i": 0.0
+      },
+      "name": "lending.web",
+      "path": "src/lending/web/__init__.py",
+      "tags": [
+        "adapter"
+      ]
+    },
+    {
+      "classes": [],
+      "component": "web",
+      "doc": "Serve the lending pages over HTTP.",
+      "functions": [
+        "lending.web.app:main",
+        "lending.web.app:main#2"
+      ],
+      "imports": [
+        {
+          "internal": false,
+          "line": 2,
+          "module": "http"
+        },
+        {
+          "internal": true,
+          "line": 3,
+          "module": "lending.services"
+        },
+        {
+          "internal": true,
+          "line": 4,
+          "module": "lending.store.memory"
+        }
+      ],
+      "lines": {
+        "blank": 2,
+        "code": 10,
+        "comment": 1,
+        "doc": 1,
+        "total": 14
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 2,
+        "d": 0.0,
+        "i": 1.0
+      },
+      "name": "lending.web.app",
+      "path": "src/lending/web/app.py",
+      "tags": [
+        "adapter"
+      ]
+    }
+  ],
+  "project": {
+    "commit": "3f1c2a9e7b4d6058a1c3e5f7092b4d6e8f0a1c3e",
+    "date": "2026-11-02T10:15:00Z",
+    "language": "python",
+    "name": "lending"
+  },
+  "rules": [
+    {
+      "except": [],
+      "from": "core",
+      "reason": "Ports and adapters: the core does no I/O.",
+      "to": "adapter"
+    }
+  ],
+  "system": {
+    "arrows": [
+      {
+        "from": "browser",
+        "label": "HTTP",
+        "to": "app"
+      }
+    ],
+    "boxes": [
+      {
+        "components": [
+          "core",
+          "store",
+          "web"
+        ],
+        "description": "One process serving pages and keeping loans.",
+        "id": "app",
+        "kind": "service",
+        "label": "Lending app"
+      },
+      {
+        "components": [],
+        "description": null,
+        "id": "browser",
+        "kind": "external",
+        "label": "Member's browser"
+      }
+    ]
+  },
+  "tool": {
+    "name": "shapeof",
+    "version": "0.1.0"
+  }
+}

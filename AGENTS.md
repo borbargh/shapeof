@@ -9,6 +9,10 @@ versioned JSON data file, and a renderer turns that file into one offline HTML p
 (SO-AD-nnn). A change that departs from the spec updates `docs/SPEC.md` in the same pull request,
 with a revision-history row; a new decision is appended to `docs/decisions.md`.
 
+The data format is defined by `docs/format.md` and `src/shapeof/format-v1.schema.json`. A change
+to either follows the versioning table in `docs/format.md`, and the examples in `examples/data/`
+must still validate (`tests/test_format.py`).
+
 ## Build and test
 
 ```bash

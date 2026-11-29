@@ -1,0 +1,430 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/borbargh/shapeof/main/src/shapeof/format-v1.schema.json",
+  "title": "shapeof data format, version 1",
+  "description": "The one interface between an extractor and the page. The rules this schema cannot express (sort order, rounding, versioning) are in docs/format.md and checked by shapeof.dataformat.check. Every key is always present; a value that does not apply is null or an empty list.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "tool", "project", "components", "modules", "classes", "functions", "rules", "system", "findings", "extras", "errors"],
+  "properties": {
+    "format": {
+      "const": 1,
+      "description": "The data format's version, an integer. A reader refuses a version it does not know."
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": {"const": "shapeof"},
+        "version": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])[0-9]+\\.[0-9]+\\.[0-9]+([.+-][0-9A-Za-z.+-]+)?$",
+          "description": "The extractor's version."
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "language", "commit", "date"],
+      "properties": {
+        "name": {"$ref": "#/$defs/text"},
+        "language": {"enum": ["python"]},
+        "commit": {
+          "type": ["string", "null"],
+          "maxLength": 40,
+          "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])[0-9a-f]{40}$",
+          "description": "The full commit hash; null when the project is not in a git repository."
+        },
+        "date": {
+          "type": ["string", "null"],
+          "maxLength": 20,
+          "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$",
+          "description": "The commit's committer date in UTC, ISO 8601 to the second (YYYY-MM-DDTHH:MM:SSZ), never the time of the run; null when commit is null."
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "description": "Sorted by name. A module matched by no component is not in any of them (its component is null).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "modules", "metrics"],
+        "properties": {
+          "name": {"$ref": "#/$defs/name"},
+          "description": {"$ref": "#/$defs/text_or_null"},
+          "modules": {
+            "type": "array",
+            "description": "Sorted by module name.",
+            "items": {"$ref": "#/$defs/module_name"}
+          },
+          "metrics": {"$ref": "#/$defs/component_metrics"}
+        }
+      }
+    },
+    "modules": {
+      "type": "array",
+      "description": "Sorted by name.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path", "component", "tags", "lines", "doc", "imports", "classes", "functions", "metrics"],
+        "properties": {
+          "name": {"$ref": "#/$defs/module_name"},
+          "path": {"$ref": "#/$defs/path"},
+          "component": {
+            "oneOf": [{"$ref": "#/$defs/name"}, {"type": "null"}],
+            "description": "null when no component matches the module (the page shows it as (unassigned))."
+          },
+          "tags": {
+            "type": "array",
+            "description": "Sorted by name.",
+            "items": {"$ref": "#/$defs/name"}
+          },
+          "lines": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["total", "code", "comment", "doc", "blank"],
+            "description": "Each line counts once: code if it holds code, else doc if it is part of a docstring, else comment if it holds a comment, else blank. total = code + comment + doc + blank.",
+            "properties": {
+              "total": {"$ref": "#/$defs/count"},
+              "code": {"$ref": "#/$defs/count"},
+              "comment": {"$ref": "#/$defs/count"},
+              "doc": {"$ref": "#/$defs/count"},
+              "blank": {"$ref": "#/$defs/count"}
+            }
+          },
+          "doc": {"$ref": "#/$defs/doc"},
+          "imports": {
+            "type": "array",
+            "description": "Sorted by line, then module. One entry per imported module per line.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["module", "line", "internal"],
+              "properties": {
+                "module": {"$ref": "#/$defs/module_name"},
+                "line": {"$ref": "#/$defs/line"},
+                "internal": {"type": "boolean"}
+              }
+            }
+          },
+          "classes": {
+            "type": "array",
+            "description": "Sorted by id. Every class defined in the module, at any depth.",
+            "items": {"$ref": "#/$defs/code_id"}
+          },
+          "functions": {
+            "type": "array",
+            "description": "Sorted by id. Every function and method defined in the module, at any depth.",
+            "items": {"$ref": "#/$defs/code_id"}
+          },
+          "metrics": {"$ref": "#/$defs/coupling"}
+        }
+      }
+    },
+    "classes": {
+      "type": "array",
+      "description": "Sorted by id.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "lines", "abstract", "bases", "methods", "doc"],
+        "properties": {
+          "id": {"$ref": "#/$defs/code_id"},
+          "lines": {"$ref": "#/$defs/span"},
+          "abstract": {"type": "boolean"},
+          "bases": {
+            "type": "array",
+            "description": "Source order. Each is the dotted name of the base expression, or <expr> when it has none.",
+            "items": {
+              "type": "string",
+              "maxLength": 512,
+              "pattern": "^(?![\\s\\S]*\\s)([^:#()\\[\\]=,]+|<expr>)$"
+            }
+          },
+          "methods": {
+            "type": "array",
+            "description": "Sorted by id. The functions defined directly in the class body.",
+            "items": {"$ref": "#/$defs/code_id"}
+          },
+          "doc": {"$ref": "#/$defs/doc"}
+        }
+      }
+    },
+    "functions": {
+      "type": "array",
+      "description": "Sorted by id. Functions and methods alike.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "lines", "loc", "params", "complexity", "doc"],
+        "properties": {
+          "id": {"$ref": "#/$defs/code_id"},
+          "lines": {"$ref": "#/$defs/span"},
+          "loc": {"$ref": "#/$defs/count"},
+          "params": {"$ref": "#/$defs/count"},
+          "complexity": {"type": "integer", "minimum": 1},
+          "doc": {"$ref": "#/$defs/doc"}
+        }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "description": "Sorted by from, then to, then reason. The forbidden dependencies from the config, so the page can show a rule that holds.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "to", "reason", "except"],
+        "properties": {
+          "from": {"$ref": "#/$defs/name"},
+          "to": {"$ref": "#/$defs/name"},
+          "reason": {"$ref": "#/$defs/text"},
+          "except": {
+            "type": "array",
+            "description": "Sorted by glob.",
+            "items": {"$ref": "#/$defs/glob"}
+          }
+        }
+      }
+    },
+    "system": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["boxes", "arrows"],
+      "properties": {
+        "boxes": {
+          "type": "array",
+          "description": "Sorted by id.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "kind", "description", "components"],
+            "properties": {
+              "id": {"$ref": "#/$defs/name"},
+              "label": {"$ref": "#/$defs/text"},
+              "kind": {"$ref": "#/$defs/name"},
+              "description": {"$ref": "#/$defs/text_or_null"},
+              "components": {
+                "type": "array",
+                "description": "Sorted by name.",
+                "items": {"$ref": "#/$defs/name"}
+              }
+            }
+          }
+        },
+        "arrows": {
+          "type": "array",
+          "description": "Sorted by from, then to, then label.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "label"],
+            "properties": {
+              "from": {"$ref": "#/$defs/name"},
+              "to": {"$ref": "#/$defs/name"},
+              "label": {"$ref": "#/$defs/text"}
+            }
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["complexity_threshold", "violations", "cycles", "complex", "unassigned"],
+      "properties": {
+        "complexity_threshold": {"type": "integer", "minimum": 1},
+        "violations": {
+          "type": "array",
+          "description": "Sorted by module, then line, then imports, then from, then to.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["module", "line", "imports", "from", "to", "reason"],
+            "properties": {
+              "module": {"$ref": "#/$defs/module_name"},
+              "line": {"$ref": "#/$defs/line"},
+              "imports": {"$ref": "#/$defs/module_name"},
+              "from": {"$ref": "#/$defs/name"},
+              "to": {"$ref": "#/$defs/name"},
+              "reason": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
+        "cycles": {
+          "type": "array",
+          "description": "Sorted by level, then members.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level", "members", "closing"],
+            "properties": {
+              "level": {"enum": ["component", "module"]},
+              "members": {
+                "type": "array",
+                "minItems": 2,
+                "description": "Sorted by name.",
+                "items": {"$ref": "#/$defs/module_name"}
+              },
+              "closing": {
+                "type": "array",
+                "minItems": 1,
+                "description": "Sorted by from, then to. The back edges of a depth-first search that starts from the members in sorted order.",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["from", "to"],
+                  "properties": {
+                    "from": {"$ref": "#/$defs/module_name"},
+                    "to": {"$ref": "#/$defs/module_name"}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "complex": {
+          "type": "array",
+          "description": "Sorted by id. The functions whose complexity is above complexity_threshold.",
+          "items": {"$ref": "#/$defs/code_id"}
+        },
+        "unassigned": {
+          "type": "array",
+          "description": "Sorted by name. The modules whose component is null.",
+          "items": {"$ref": "#/$defs/module_name"}
+        }
+      }
+    },
+    "extras": {
+      "type": "object",
+      "description": "The one open object: data from the config's [[extra]] commands, keyed by extra name. Empty in phase 1."
+    },
+    "errors": {
+      "type": "array",
+      "description": "Sorted by path, then line (null first), then message.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "line", "message"],
+        "properties": {
+          "path": {"$ref": "#/$defs/path"},
+          "line": {"oneOf": [{"$ref": "#/$defs/line"}, {"type": "null"}]},
+          "message": {"$ref": "#/$defs/text"}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "line": {"type": "integer", "minimum": 1},
+    "ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Rounded to 3 decimal places and written with a decimal point (0.0, not 0)."
+    },
+    "span": {
+      "type": "array",
+      "description": "The first and last line: from the def or class line (decorators excluded) to the last line of the body.",
+      "prefixItems": [{"$ref": "#/$defs/line"}, {"$ref": "#/$defs/line"}],
+      "minItems": 2,
+      "maxItems": 2,
+      "items": false
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])[A-Za-z0-9_.-]+$",
+      "description": "A component, tag or box name from the config."
+    },
+    "module_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?![\\s\\S]*\\s)[^:#()\\[\\]=,]+$",
+      "description": "A dotted module name, or a component name in a component-level cycle."
+    },
+    "code_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 1024,
+      "pattern": "^(?![\\s\\S]*\\s)[^:()\\[\\]=,]+:[^:()\\[\\]=,]+$",
+      "description": "<module>:<qualified name>, with #n on the n-th definition of a repeated name (docs/format.md)."
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])(?![\\s\\S]*\\\\)(?!/)(?![A-Za-z]:)(?![\\s\\S]*(^|/)\\.\\.(/|$))[\\s\\S]+$",
+      "description": "A POSIX path relative to the project root (the folder that holds the config), never absolute."
+    },
+    "glob": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])[\\s\\S]+$"
+    },
+    "doc": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])\\S([\\s\\S]*\\S)?$",
+      "description": "The first non-blank line of the docstring, stripped, cut to 120 characters (ending in an ellipsis when cut); null with no docstring or with --no-docstrings."
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])[\\s\\S]+$",
+      "description": "One line of text from the config or the parser."
+    },
+    "text_or_null": {
+      "type": ["string", "null"],
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])[\\s\\S]+$",
+      "description": "One line of text from the config; null when the config gives none."
+    },
+    "coupling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ca", "ce", "i", "a", "d"],
+      "description": "Martin's metrics, counted in modules (SPEC FR-3.1).",
+      "properties": {
+        "ca": {"$ref": "#/$defs/count"},
+        "ce": {"$ref": "#/$defs/count"},
+        "i": {"$ref": "#/$defs/ratio"},
+        "a": {"$ref": "#/$defs/ratio"},
+        "d": {"$ref": "#/$defs/ratio"}
+      }
+    },
+    "component_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ca", "ce", "i", "a", "d", "loc", "modules", "classes", "functions", "complexity_mean", "complexity_max"],
+      "description": "Martin's metrics, counted in modules (SPEC FR-3.1), and the totals of FR-3.4. With no functions, complexity_mean is 0.0 and complexity_max is 0.",
+      "properties": {
+        "ca": {"$ref": "#/$defs/count"},
+        "ce": {"$ref": "#/$defs/count"},
+        "i": {"$ref": "#/$defs/ratio"},
+        "a": {"$ref": "#/$defs/ratio"},
+        "d": {"$ref": "#/$defs/ratio"},
+        "loc": {"$ref": "#/$defs/count"},
+        "modules": {"$ref": "#/$defs/count"},
+        "classes": {"$ref": "#/$defs/count"},
+        "functions": {"$ref": "#/$defs/count"},
+        "complexity_mean": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Rounded to 3 decimal places and written with a decimal point."
+        },
+        "complexity_max": {"$ref": "#/$defs/count"}
+      }
+    }
+  }
+}

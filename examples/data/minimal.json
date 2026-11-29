@@ -1,0 +1,50 @@
+{
+  "classes": [],
+  "components": [
+    {
+      "description": null,
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 0,
+        "classes": 0,
+        "complexity_max": 0,
+        "complexity_mean": 0.0,
+        "d": 1.0,
+        "functions": 0,
+        "i": 0.0,
+        "loc": 0,
+        "modules": 0
+      },
+      "modules": [],
+      "name": "app"
+    }
+  ],
+  "errors": [],
+  "extras": {},
+  "findings": {
+    "complex": [],
+    "complexity_threshold": 10,
+    "cycles": [],
+    "unassigned": [],
+    "violations": []
+  },
+  "format": 1,
+  "functions": [],
+  "modules": [],
+  "project": {
+    "commit": null,
+    "date": null,
+    "language": "python",
+    "name": "empty"
+  },
+  "rules": [],
+  "system": {
+    "arrows": [],
+    "boxes": []
+  },
+  "tool": {
+    "name": "shapeof",
+    "version": "0.1.0"
+  }
+}
