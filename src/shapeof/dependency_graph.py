@@ -130,6 +130,23 @@ def section(doc: dict) -> str:
     return "\n".join(parts)
 
 
+def edge_ids(doc: dict) -> dict:
+    """The id of each drawn edge, for links from elsewhere in the page:
+    ("component", from, to) -> "dg-components-e-K", and ("module", from, to) -> "dg-module-I-e-K"."""
+    ids: dict = {}
+    if not doc["components"]:
+        return ids
+    component_of = {m["name"]: m["component"] for m in doc["modules"]}
+    for k, edge in enumerate(sorted(_weights(doc["modules"], component_of.get))):
+        ids[("component", *edge)] = f"dg-components-e-{k}"
+    for i, c in enumerate(doc["components"], 1):
+        members = [m for m in doc["modules"] if m["component"] == c["name"]]
+        inside = {m["name"] for m in members}
+        for k, edge in enumerate(sorted(_weights(members, lambda n: n if n in inside else None))):
+            ids[("module", *edge)] = f"dg-module-{i}-e-{k}"
+    return ids
+
+
 def style() -> str:
     return f"""
 :root {{ --rule: {RULE}; --cycle: {CYCLE}; }}
@@ -298,8 +315,8 @@ def _graph(svg_id, names, weights, rules, cycles, details) -> list[str]:
     out = [f'<div class="dg-wrap"><svg id="{svg_id}" width="{_f(p.width)}" height="{_f(p.height)}" '
            f'viewBox="0 0 {_f(p.width)} {_f(p.height)}" role="group" aria-label="Dependency graph" '
            f'data-panel="{svg_id}-detail">']
-    for edge in sorted(weights):
-        out.append(_edge(edge, route(edge, p), weights[edge], rules.get(edge, []), cycles.get(edge)))
+    for k, edge in enumerate(sorted(weights)):
+        out.append(_edge(f"{svg_id}-e-{k}", edge, route(edge, p), weights[edge], rules.get(edge, []), cycles.get(edge)))
     for name in sorted(n for n in p.centre if not n.startswith(WAY)):
         out.append(_node(name, (p.centre[name] - NODE_W / 2, p.top[name]), details[name]))
     out.append("</svg></div>")
@@ -321,7 +338,7 @@ def _node(name, at, lines) -> str:
     ])
 
 
-def _edge(edge, points, weight, rules, cycle) -> str:
+def _edge(edge_id, edge, points, weight, rules, cycle) -> str:
     path = "M" + " L".join(f"{_f(x)},{_f(y)}" for x, y in points)
     tip = arrowhead(points)
     # The label sits on the first segment, 40% along it: two arrows between the same pair of boxes,
@@ -333,7 +350,7 @@ def _edge(edge, points, weight, rules, cycle) -> str:
     kinds = "".join([" rule" if rules else "", " cycle" if cycle is not None else ""])
     pill = len(label) * CHAR + 10
     return "\n".join([
-        f'<g class="e{kinds}" tabindex="0" role="img" data-from="{escape(edge[0])}" data-to="{escape(edge[1])}" '
+        f'<g class="e{kinds}" id="{edge_id}" tabindex="0" role="img" data-from="{escape(edge[0])}" data-to="{escape(edge[1])}" '
         f'aria-label="{escape(". ".join(lines))}">',
         f"<title>{escape(chr(10).join(lines))}</title>",
         f'<path d="{path}" stroke-width="{edge_width(weight)}"/>',

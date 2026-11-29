@@ -160,3 +160,48 @@ def test_the_tables_hold_the_numbers_of_the_data_file(opened, doc):
                 lines[(a, b)] = lines.get((a, b), 0) + 1
     edges = {(r[0], r[1]): int(r[2]) for r in rows(page, "#dg-components-table")}
     assert edges == lines
+
+
+def column(page, table):
+    return page.eval_on_selector_all(f"{table} tbody tr", "rows => rows.map(r => r.cells[0].textContent.trim())")
+
+
+def test_a_column_sorts_by_click_and_by_keyboard(opened):
+    page, *_ = opened
+    page.click("#dd-c-2 > summary")  # core
+    table = "#dd-c-2 table.dd-modules"
+    heads = page.locator(f"{table} th")
+    heads.nth(1).locator("button").click()  # Code lines: 0, 7, 15
+    assert column(page, table) == ["sprout.core", "sprout.core.plant", "sprout.core.schedule"]
+    assert heads.nth(1).get_attribute("aria-sort") == "ascending" and heads.nth(0).get_attribute("aria-sort") is None
+    heads.nth(1).locator("button").click()
+    assert column(page, table) == ["sprout.core.schedule", "sprout.core.plant", "sprout.core"]
+    assert heads.nth(1).get_attribute("aria-sort") == "descending"
+    heads.nth(3).locator("button").focus()  # Mean complexity, by keyboard: none (—) first, then 1.0, 4.5
+    page.keyboard.press("Enter")
+    assert column(page, table) == ["sprout.core", "sprout.core.plant", "sprout.core.schedule"]
+    page.keyboard.press("Space")
+    assert column(page, table) == ["sprout.core.schedule", "sprout.core.plant", "sprout.core"]
+
+
+def test_ties_are_broken_by_the_first_column(opened):
+    page, *_ = opened
+    table = "#findings table.findings-largest"
+    button = page.locator(f"{table} th").nth(2).locator("button")  # Code lines, shown descending
+    button.click()
+    assert column(page, table) == ["sprout", "sprout.core", "sprout.io", "sprout.io.thermomètre",
+                                   "sprout.io.pump", "sprout.cli", "sprout.core.plant", "sprout.core.schedule"]
+    button.click()
+    assert column(page, table) == ["sprout.core.schedule", "sprout.core.plant", "sprout.cli", "sprout.io.pump",
+                                   "sprout.io.thermomètre", "sprout", "sprout.core", "sprout.io"]
+
+
+def test_every_findings_link_lands_on_a_visible_place(opened):
+    page, *_ = opened
+    links = page.locator("#findings a")
+    hrefs = [links.nth(i).get_attribute("href") for i in range(links.count())]
+    assert len(hrefs) >= 10
+    for i, href in enumerate(hrefs):
+        page.locator("#findings a").nth(i).click()
+        assert page.evaluate("location.hash") == href
+        assert page.locator(href).first.is_visible(), href

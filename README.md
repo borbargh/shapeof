@@ -9,9 +9,9 @@ Robert C. Martin's component metrics, a drill-down to classes and functions, and
 rule violations and cycles. A small `shapeof.toml` per project says what the code cannot: which
 folders form which components, which dependencies are forbidden, and what runs where.
 
-**Status:** early development; Python first. The extractor, the data format (version 1) and four
-of the page's views work; the drill-down to classes and functions and the findings view are still
-to come. Python 3.11 or later; shapeof itself needs nothing beyond the standard library.
+**Status:** early development; Python first. The extractor, the data format (version 1) and the
+page with all its views work. Python 3.11 or later; shapeof itself needs nothing beyond the
+standard library.
 
 ## Use
 
@@ -36,6 +36,10 @@ nothing from the network. The page has:
 - a **main-sequence chart**: each component's instability against its abstractness, with the
   zones of pain and uselessness;
 - a **system map**: the boxes and arrows the config draws, linked to the components;
+- a **drill-down**: each component's modules, and each module's classes and functions, in
+  tables you can sort;
+- the **findings**: rule violations, cycles, the most complex functions, the largest modules and
+  the modules in no component, each linked to its place in the views;
 - the files that could not be read, if any.
 
 Each view can be read from the keyboard, and each also comes as a table.
