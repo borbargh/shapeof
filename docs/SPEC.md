@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.15 (2026-11-29) |
+| Status | Draft v0.16 (2026-11-29) |
 | Owner | the repository owner (borbargh) |
 | Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
 | Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
@@ -169,7 +169,11 @@ refuses.
   `<details>` below the component graph.
 - **FR-4.5 Main-sequence chart:** each component as a point on I (x) and A (y), with the zone of
   pain (low I, low A) and the zone of uselessness (high I, high A) shaded, and the main sequence
-  drawn.
+  drawn. The zones are the corners where D ≥ 0.5: pain where I + A ≤ 0.5, uselessness where
+  I + A ≥ 1.5. A point's area grows with the component's lines of code, and its name is written
+  beside it when there are 12 points or fewer; points at the same place are fanned out around it
+  in name order, so each can be reached. Components with no modules are left out and named. The
+  table lists the components by D, largest first, then by name.
 - **FR-4.6 Drill-down:** a component, then its modules, then its classes and functions, in a
   sortable table: lines, complexity, parameters, Ca, Ce, and the docstring's first line.
 - **FR-4.7 Findings:** rule violations, cycles, the functions above the complexity threshold, the
@@ -317,3 +321,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.13 | 2026-11-29 | FR-4.1: the page's Content-Security-Policy, the refusal of a data file the format checks reject (exit 2), escaping of text from the data, and `--history` deferred to the trends view. |
 | 0.14 | 2026-11-29 | FR-4.3: the package map's layout, colour steps and details on hover or focus. FR-4.1: the script runs by its hash. `docs/format.md`: no repeated keys, and `dataformat.check` also checks the schema's structure, so the page refuses a file missing a key instead of failing on it. |
 | 0.15 | 2026-11-29 | FR-4.4: edge weights, what cycle edges are, the dash patterns, the layered layout, and module graphs in `<details>`. |
+| 0.16 | 2026-11-29 | FR-4.5: the zones, point sizes and labels, fanned-out points, left-out components and the table's order. `docs/format.md`: `dataformat.check` also checks that a module's component, classes and functions exist. |

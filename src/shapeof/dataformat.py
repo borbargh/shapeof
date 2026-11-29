@@ -96,13 +96,15 @@ def check(doc: dict) -> None:
     sorted, unique and rounded.
 
     The shape is the schema's structure: every object's keys (required, and no others where it is
-    closed), and each value's type, enum or const, and item count. The schema's string patterns,
+    closed), and each value's type, enum or const, and item count. A module's component, classes
+    and functions must also be in the document. The schema's string patterns,
     lengths and number ranges are left to a JSON Schema validator (tests/test_format.py runs one)."""
     version = doc.get("format") if isinstance(doc, dict) else None
     if version != FORMAT:
         raise FormatError(f"unknown data format {version!r}: this shapeof reads format {FORMAT}")
     spec = schema()
     _shape(doc, spec, spec, "")
+    _references(doc)
     try:
         for path, key in SORTED:
             for items in _at(doc, path):
@@ -119,6 +121,20 @@ def check(doc: dict) -> None:
                     raise FormatError(f"{path} must be a float rounded to {DECIMALS} places: {value!r}")
     except (KeyError, TypeError) as error:
         raise FormatError(f"the data does not match the format's shape: {error!r}") from error
+
+
+def _references(doc: dict) -> None:
+    """Every name a module refers to exists: its component, and its classes and functions."""
+    components = {c["name"] for c in doc["components"]}
+    classes = {c["id"] for c in doc["classes"]}
+    functions = {f["id"] for f in doc["functions"]}
+    for m in doc["modules"]:
+        if m["component"] is not None and m["component"] not in components:
+            raise FormatError(f"modules: {m['name']!r} is in component {m['component']!r}, which is not in components")
+        for key, known in (("classes", classes), ("functions", functions)):
+            missing = [i for i in m[key] if i not in known]
+            if missing:
+                raise FormatError(f"modules: {m['name']!r} lists {key} {missing[0]!r}, which is not in {key}")
 
 
 _TYPES = {
