@@ -174,7 +174,10 @@ def test_the_commit_and_its_committer_date_in_utc(tmp_path):
     git(folder, "init", "-q")
     git(folder, "add", "-A")
     git(folder, "commit", "-q", "-m", "plants")
-    _, out = extract(folder)
+    out = tmp_path / "o.json"
+    # In Tokyo the commit was on 2 March: a date in local time would show it, on any machine.
+    subprocess.run([sys.executable, "-m", "shapeof", "extract", "--config", str(folder / "shapeof.toml"),
+                    "--out", str(out)], env=dict(os.environ, TZ="Asia/Tokyo"), check=True, capture_output=True)
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert doc["project"]["commit"] == git(folder, "rev-parse", "HEAD")
     assert doc["project"]["date"] == "2026-03-01T15:20:30Z"
