@@ -75,25 +75,37 @@ def _root_folder(cfg: Config, root: str, where: str) -> Path:
         raise ConfigError(f"{where}: {root!r} is a symlink; a source root must be a real folder")
     if not folder.is_dir():
         raise ConfigError(f"{where}: {root!r} is not a folder under {cfg.root}")
+    try:
+        os.scandir(folder).close()
+    except OSError as error:
+        raise ConfigError(f"{where}: {root!r} cannot be read: {error.strerror}") from error
     return folder
 
 
 def _walk(folder: Path, rel: str, cfg: Config, errors: list[dict]):
     """The project-relative paths of the .py files under folder, in a fixed order.
 
-    Hidden entries are skipped; symlinks are never followed; a folder or file whose name is
-    not a Python name is reported, unless the config excludes it."""
-    for entry in sorted(os.scandir(folder), key=lambda e: e.name):
+    Hidden entries and wholly excluded folders are skipped without being entered; symlinks are
+    never followed; a folder or file whose name is not a Python name is reported, unless the
+    config excludes it."""
+    try:
+        entries = sorted(os.scandir(folder), key=lambda e: e.name)
+    except OSError as error:
+        errors.append(_error(rel.rstrip("/"), f"cannot be read: {error.strerror}"))
+        return
+    for entry in entries:
         path = rel + entry.name
         if entry.name.startswith("."):
             continue
         if entry.is_symlink():
-            if not cfg.excluded(path):
+            if not (cfg.excluded(path) or cfg.excludes_folder(path)):
                 errors.append(_error(path, "a symlink, not followed"))
         elif entry.is_dir(follow_symlinks=False):
+            if cfg.excludes_folder(path):
+                continue
             if _normal(entry.name).isidentifier():
                 yield from _walk(Path(entry.path), path + "/", cfg, errors)
-            elif not cfg.excluded(path + "/\0/\0.py"):  # a probe for "everything under it"
+            else:
                 errors.append(_error(path, f"{entry.name} is not a Python name, so nothing under it is a module"))
         elif entry.is_file(follow_symlinks=False) and entry.name.endswith(".py"):
             if cfg.excluded(path):
@@ -130,10 +142,8 @@ def _read(file: Path) -> tuple[str | None, str | None]:
         return None, f"cannot be read: {error.strerror}"
     try:
         encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
-    except SyntaxError as error:
-        if "unknown encoding" in str(error):
-            return None, f"declares an {error}"
-        encoding = "utf-8-sig"
+    except SyntaxError as error:  # Python refuses to import such a file too
+        return None, f"has an encoding Python refuses: {error}"
     try:
         return data.decode(encoding), None
     except UnicodeDecodeError as error:

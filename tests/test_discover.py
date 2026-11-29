@@ -212,10 +212,12 @@ def test_a_byte_order_mark_is_dropped(tmp_path):
 @pytest.mark.parametrize(
     "content, message",
     [
-        (b'NAME = "caf\xe9"\n', "cannot be decoded as utf-8"),
+        (b'NAME = "caf\xe9"\n', "invalid or missing encoding declaration"),
+        (b'X = 1\nY = 2\nNAME = "caf\xe9"\n', "cannot be decoded as utf-8"),
         (b"# -*- coding: klingon -*-\nX = 1\n", "unknown encoding"),
+        (b"\xef\xbb\xbf# -*- coding: latin-1 -*-\nX = 1\n", "encoding problem"),
     ],
-    ids=["invalid-utf8", "unknown-codec"],
+    ids=["invalid-utf8-first-line", "invalid-utf8-later", "unknown-codec", "bom-and-latin-1"],
 )
 def test_a_file_that_cannot_be_decoded_is_an_error(tmp_path, content, message):
     cfg = make(tmp_path, {"src/a.py": "", "src/bad.py": content})
@@ -292,3 +294,62 @@ def test_every_error_entry_fits_the_data_format(tmp_path, outside):
     doc["errors"] = list(result.errors)
     jsonschema.Draft202012Validator(dataformat.schema()).validate(doc)
     dataformat.check(doc)
+
+
+def test_an_excluded_symlink_is_not_reported(tmp_path, outside):
+    """Excluding a folder silences it whatever it is, a symlink included."""
+    project = tmp_path / "project"
+    project.mkdir()
+    cfg = make(project, {"src/a.py": ""})
+    text = (project / "shapeof.toml").read_text().replace(
+        'exclude = ["src/**/generated/**", "src/skip_me.py"]', 'exclude = ["src/vendor/**", "src/link.py"]'
+    )
+    (project / "shapeof.toml").write_text(text)
+    os.symlink(outside, project / "src" / "vendor")
+    os.symlink(outside / "secret.py", project / "src" / "link.py")
+    result = discover.discover(config.load(project / "shapeof.toml"))
+    assert result.errors == ()
+
+
+def test_a_folder_that_cannot_be_read_is_an_error(tmp_path):
+    cfg = make(tmp_path, {"src/a.py": "", "src/locked/b.py": ""})
+    _lock(tmp_path / "src" / "locked")
+    result = discover.discover(cfg)
+    assert names(result) == {"a": "src/a.py"}
+    assert errors(result)["src/locked"].startswith("cannot be read")
+
+
+def test_a_root_that_cannot_be_read_is_refused(tmp_path):
+    cfg = make(tmp_path, {"src/a.py": ""})
+    _lock(tmp_path / "src")
+    with pytest.raises(ConfigError, match="project.roots\\[0\\]: 'src' cannot be read"):
+        discover.discover(cfg)
+
+
+def test_a_wholly_excluded_folder_is_not_entered(tmp_path):
+    """NFR-4: a vendored tree is skipped, not walked file by file. A locked folder inside it
+    would be an error if the walk went in."""
+    cfg = make(tmp_path, {"src/a.py": "", "src/x/generated/b.py": "", "src/x/generated/deep/c.py": ""})
+    _lock(tmp_path / "src" / "x" / "generated" / "deep")
+    result = discover.discover(cfg)
+    assert names(result) == {"a": "src/a.py"}
+    assert result.errors == ()
+
+
+@pytest.fixture(autouse=True)
+def _unlock_afterwards():
+    """Give locked folders their permissions back, so pytest can delete them."""
+    yield
+    for folder in _LOCKED:
+        folder.chmod(0o755)
+    _LOCKED.clear()
+
+
+_LOCKED: list[Path] = []
+
+
+def _lock(folder: Path) -> None:
+    if os.geteuid() == 0:
+        pytest.skip("permissions do not stop root")
+    folder.chmod(0)
+    _LOCKED.append(folder)

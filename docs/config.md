@@ -32,7 +32,7 @@ So `src/**` matches every file under `src`, `**/test_*.py` matches `test_a.py` a
 | `name` | yes | | The project's name, one line of text |
 | `language` | no | `"python"` | The only language so far |
 | `roots` | no | `["."]` | The source roots: module names are dotted paths from these folders. No root twice, and none inside another (`"."` holds every other folder), so each file has one name |
-| `exclude` | no | `[]` | Globs of files to skip |
+| `exclude` | no | `[]` | Globs of files to skip. A glob `<folder>/**` (or `**`) excludes a whole folder, which is then not entered at all: use it for vendored or generated trees, such as `**/node_modules/**` |
 | `complexity_threshold` | no | `10` | A function above this complexity is a finding (FR-3.4); a whole number, 1 or more |
 
 ## `[[component]]`
@@ -110,7 +110,7 @@ The loader stops at the first problem and names where it is (for example
   `except` glob, listed twice in one list; a root listed twice or inside another root;
 - `[[extra]]`, which this version of shapeof does not support yet (FR-2.6).
 
-It does not check that the roots exist, and it cannot tell in general whether two components'
-globs overlap. Extraction checks both: a root that is missing, is a file, or is a symlink, and a
+It does not check that the roots exist or can be read, and it cannot tell in general whether two components'
+globs overlap. Extraction checks both: a root that is missing, is a file, is a symlink or cannot be read, and a
 file that two components match, are config errors then, the last naming the file and both
 components.

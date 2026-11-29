@@ -83,6 +83,21 @@ class Config:
     def excluded(self, path: str) -> bool:
         return _any_match(self.exclude, path)
 
+    def excludes_folder(self, path: str) -> bool:
+        """Whether every file under the folder at path is excluded, so it need not be entered.
+
+        True only for an exclude glob `<prefix>/**` (or `**`) whose prefix matches the folder
+        or one of the folders above it: then the glob matches anything below. Any other glob
+        is left to `excluded`, file by file."""
+        parts = path.split("/")
+        folders = ["/".join(parts[:n]) for n in range(1, len(parts) + 1)]
+        for glob in self.exclude:
+            if glob == "**":
+                return True
+            if glob.endswith("/**") and any(glob_matches(glob[: -len("/**")], f) for f in folders):
+                return True
+        return False
+
 
 # --- Globs -------------------------------------------------------------------------------------
 

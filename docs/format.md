@@ -65,17 +65,20 @@ so almost any change is a new version:
 
 **What is left out.** Only `.py` files are modules (not `.pyi`, `.pyc` or anything else). These
 are skipped without an error: files the config's `exclude` matches, and any file or folder whose
-name starts with `.` (such as `.git` or `.venv`). These are listed in `errors` and skipped:
+name starts with `.` (such as `.git` or `.venv`). A folder the config wholly excludes (see
+`docs/config.md`) is not even entered, so nothing under it is read or reported, whatever it is.
+These are listed in `errors` and skipped:
 - a **symlink**, to a file or a folder, inside the root or out of it: none is ever followed, so
   nothing outside the project is read and no file gets two names. A root that is itself a
   symlink is a config error;
 - a folder whose name is not a Python identifier (`my-tools`), once, and nothing under it is
   entered; a file whose name is not one (`run-me.py`). An excluded one is not listed;
-- a file that cannot be read or decoded.
+- a folder or file that cannot be read, or a file that cannot be decoded.
 
 **Reading.** A file is decoded as Python decodes it: by its PEP 263 coding line
-(`# -*- coding: latin-1 -*-`), else as UTF-8, dropping a byte-order mark. An unknown encoding or
-bytes that do not decode are an error for that file, and the rest is extracted.
+(`# -*- coding: latin-1 -*-`), else as UTF-8, dropping a byte-order mark. Whatever Python
+refuses is an error for that file, and the rest is extracted: an unknown encoding, a coding line
+that disagrees with a byte-order mark, or bytes that do not decode.
 
 ## Classes and functions
 
