@@ -228,10 +228,10 @@ def _globs(value, where: str, *, non_empty: bool = False) -> tuple[str, ...]:
     return _list(value, where, lambda v, w: _relative_path(v, w, glob=True), non_empty=non_empty)
 
 
-def _no_repeated_tables(items: list, where: str) -> None:
+def _no_repeated_tables(items: list, where: str, keys: str) -> None:
     for i, item in enumerate(items):
         if item in items[:i]:
-            raise ConfigError(f"{where}[{i}]: the same as {where}[{items.index(item)}]")
+            raise ConfigError(f"{where}[{i}]: the same {keys} as {where}[{items.index(item)}]")
 
 
 def _check_roots(roots: tuple[str, ...]) -> None:
@@ -302,7 +302,8 @@ def _parse(raw: dict, root: Path) -> Config:
         rules.append(Rule(ends[0], ends[1], _text(r["reason"], f"{where}.reason"),
                           _no_repeats(_globs(r.get("except", []), f"{where}.except"),
                                       f"{where}.except")))
-    _no_repeated_tables([(r.from_, r.to, r.reason) for r in rules], "rule")
+    # One rule per pair of ends, so a violation is known by its module, line, import and ends.
+    _no_repeated_tables([(r.from_, r.to) for r in rules], "rule", "from and to")
 
     system = _table(raw.get("system", {}), "system", set(), {"box", "arrow"})
     boxes, box_ids = [], {}
@@ -337,7 +338,7 @@ def _parse(raw: dict, root: Path) -> Config:
                 raise ConfigError(f"{where}.{end}: {name!r} is not a box")
             ends.append(name)
         arrows.append(Arrow(ends[0], ends[1], _text(a["label"], f"{where}.label")))
-    _no_repeated_tables(arrows, "system.arrow")
+    _no_repeated_tables(arrows, "system.arrow", "from, to and label")
 
     return Config(
         root=root,

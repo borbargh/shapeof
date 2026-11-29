@@ -218,15 +218,39 @@ parser raises, such as `SyntaxWarning` for an invalid escape, are not shown.
 - `a` is the share of abstract classes among the unit's classes, all depths included: a
   module's own, or all of a component's modules'. `i` is `0.0` when `ca` and `ce` are both 0, and
   `a` is `0.0` with no classes. `d` = |`a` + `i` − 1| is computed from the unrounded `a` and `i`,
-  and then all three are rounded with Python's `round` to 3 places, which rounds a tie to the
-  even digit (`0.0625` gives `0.062`, `0.9375` gives `0.938`); another extractor must round the
-  same way.
+  and then all three are rounded with Python's `round` to 3 places. `round` rounds the exact
+  binary value of the double, and a true tie to the even digit: `0.0625` and `0.9375` are exact,
+  so they give `0.062` and `0.938`, but `1.0875` is stored as `1.08749999…`, so it gives `1.087`,
+  where rounding the decimal text `1.0875` would give `1.088`. Another extractor must round the
+  double the same way: in Java, `new BigDecimal(x).setScale(3, RoundingMode.HALF_EVEN).doubleValue()`,
+  with the `BigDecimal(double)` constructor, not `BigDecimal.valueOf`, which rounds the text.
 - A component's `loc` adds up its modules' code lines; `modules`, `classes` and `functions` count
   them (classes and functions at any depth); `complexity_mean` (rounded the same way) and
   `complexity_max` are over its functions, and are `0.0` and `0` when it has none.
 - `findings.complex` lists the functions whose complexity is above (strictly greater than)
   `findings.complexity_threshold`.
-- A component-level cycle lists component names as its members.
+
+## Cycles and violations (SPEC FR-3.2, FR-3.3)
+
+Both are worked out from the modules' imports, with the same edges as the metrics: internal
+imports between modules in the data.
+
+- A **cycle** is a strongly connected set of 2 or more nodes. A module-level cycle lists module
+  names as its `members`; a component-level cycle lists component names, from the graph with an
+  edge between two components when a module in one imports a module in the other. A module in no
+  component, and an import inside one component, make no component edge.
+- A cycle's `closing` edges are found by a depth-first search inside the cycle that starts from
+  the members in sorted order and visits each node's neighbours in sorted order: an edge to a node
+  still on the search path closes the cycle. Two cycles that share a node are one strongly
+  connected set, so one entry with all their closing edges (A ↔ B inside A → B → C → A gives
+  B → A and C → A).
+- A **violation** is an import that breaks a rule: the importing module is in the rule's `from`
+  (its component, or one of its tags), its path matches none of the rule's `except` globs, and the
+  imported module is in the rule's `to`. Each import is listed once for each rule it breaks, with
+  its line; an import inside a function or under `TYPE_CHECKING` counts like any other. When
+  `from` and `to` are the same name, imports between modules of that name are violations.
+- An import of a module with no entry, external or one that did not parse, is never a violation,
+  because its component and tags are not known.
 
 ## Privacy (SPEC NFR-2, SO-8)
 
