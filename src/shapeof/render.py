@@ -11,13 +11,13 @@ import hashlib
 import json
 from html import escape
 
-from shapeof import dataformat, dependency_graph, main_sequence, package_map
+from shapeof import dataformat, dependency_graph, main_sequence, package_map, system_map
 
 VIEWS = [
-    ("package-map", "Package map", "components and modules, sized by lines of code"),
-    ("dependency-graph", "Dependency graph", "who imports whom, with rule-breaking and cycle edges marked"),
-    ("main-sequence", "Main sequence", "each component's instability against its abstractness"),
-    ("system-map", "System map", "what runs where, from the config's boxes and arrows"),
+    ("package-map", "Package map"),
+    ("dependency-graph", "Dependency graph"),
+    ("main-sequence", "Main sequence"),
+    ("system-map", "System map"),
 ]
 POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'"
 
@@ -79,12 +79,9 @@ def render(doc: dict) -> str:
     """The page for a data-format document that has passed dataformat.check."""
     project, tool = doc["project"], doc["tool"]
     name = escape(project["name"])
-    nav = [f'<a href="#{view}">{title}</a>' for view, title, _ in VIEWS]
-    sections = [package_map.section(doc), dependency_graph.section(doc), main_sequence.section(doc)] + [
-        f'<section id="{view}">\n<h2>{title}</h2>\n'
-        f'<p class="placeholder">This view, {about}, comes in a later version of shapeof.</p>\n</section>'
-        for view, title, about in VIEWS[3:]
-    ]
+    nav = [f'<a href="#{view}">{title}</a>' for view, title in VIEWS]
+    sections = [package_map.section(doc), dependency_graph.section(doc), main_sequence.section(doc),
+                system_map.section(doc)]
     if doc["errors"]:
         nav.append(f'<a href="#errors">Errors ({len(doc["errors"])})</a>')
         sections.append(_errors(doc["errors"]))
@@ -97,7 +94,7 @@ def render(doc: dict) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<meta name="referrer" content="no-referrer">',
         f"<title>{name} — shapeof</title>",
-        f"<style>{STYLE}{package_map.style()}{dependency_graph.style()}{main_sequence.style()}</style>",
+        f"<style>{STYLE}{package_map.style()}{dependency_graph.style()}{main_sequence.style()}{system_map.style()}</style>",
         "</head>",
         "<body>",
         f'<header id="header">\n<h1>{name}</h1>\n<p class="facts">{_facts(project, tool)}</p>\n</header>',

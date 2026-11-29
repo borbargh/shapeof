@@ -9,13 +9,36 @@ Robert C. Martin's component metrics, a drill-down to classes and functions, and
 rule violations and cycles. A small `shapeof.toml` per project says what the code cannot: which
 folders form which components, which dependencies are forbidden, and what runs where.
 
-**Status:** early development; Python first. The extractor works; the page is a skeleton so
-far, with its views still to come:
+**Status:** early development; Python first. The extractor, the data format (version 1) and four
+of the page's views work; the drill-down to classes and functions and the findings view are still
+to come. Python 3.11 or later; shapeof itself needs nothing beyond the standard library.
+
+## Use
+
+Write a `shapeof.toml` next to your code ([the config reference](docs/config.md); an example is
+[`examples/lending/shapeof.toml`](examples/lending/shapeof.toml)), then:
 
 ```bash
+pip install .                                   # from a clone of this repository
 shapeof extract --config shapeof.toml --out data.json
-shapeof render data.json --out view.html
+shapeof render data.json --out view.html        # open view.html in a browser, offline
 ```
+
+`extract` reads the code without running it and writes the data file
+([its format](docs/format.md)); it exits 0, or 1 with `--strict` when some file could not be
+read, or 2 when it cannot run. `render` turns the data file into one HTML page that loads
+nothing from the network. The page has:
+
+- a **package map**: components and their modules, sized by lines of code and coloured by mean
+  complexity, by D, or by tag;
+- a **dependency graph**: the imports between components, with the ones that break a
+  `[[rule]]` dashed and the ones that close a cycle dotted, and each component's module graph;
+- a **main-sequence chart**: each component's instability against its abstractness, with the
+  zones of pain and uselessness;
+- a **system map**: the boxes and arrows the config draws, linked to the components;
+- the files that could not be read, if any.
+
+Each view can be read from the keyboard, and each also comes as a table.
 
 See the
 [specification](docs/SPEC.md) and the [decisions](docs/decisions.md).
@@ -35,6 +58,18 @@ python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
 ```
+
+The SO-7 tests in `tests/browser` open the page in a headless browser. They need Playwright,
+which only they use; without it they are skipped, and pytest says why:
+
+```bash
+.venv/bin/pip install -e '.[dev,browser]'
+.venv/bin/python -m playwright install chromium   # or let it use an installed Google Chrome
+.venv/bin/python -m pytest -q tests/browser
+```
+
+See [`docs/SPEC.md`](docs/SPEC.md) for what shapeof is meant to do and [`AGENTS.md`](AGENTS.md)
+for how this repository is worked on.
 
 ## Licence
 

@@ -8,8 +8,9 @@ define it, and both are normative:
 - this document, for what a field means and the rules a schema cannot express.
 
 `shapeof.dataformat.check` checks those rules, the schema's structure (every key, its type,
-enum and item count) and that every component, class and function a module names is in the file,
-so a reader such as the page can rely on what it reads; the schema's string patterns and length
+enum and item count), and that every name the page follows is in the file (a module's component,
+classes and functions, a box's components, an arrow's boxes), so a reader such as the page can
+rely on what it reads; the schema's string patterns and length
 and number limits need a JSON Schema validator.
 
 Two worked examples are in [`examples/data/`](../examples/data): `lending.json`, an invented

@@ -101,7 +101,7 @@ def section(doc: dict) -> str:
         _legend("complexity", "Mean complexity of the module's functions", _complexity_steps(threshold)),
         _legend("d", "D, the distance from the main sequence", _d_steps()),
         _legend("tag", "Tag set", tag_labels),
-        '<div class="map">', _svg(groups, facts), "</div>",
+        '<div class="map">', _svg(groups, facts, {c["name"]: i for i, c in enumerate(sorted(doc["components"], key=lambda c: c["name"]), 1)}), "</div>",
         '<div id="package-detail" class="detail" aria-live="polite" hidden>'
         "Point at or focus a module to see its details here.</div>",
     ]
@@ -237,7 +237,8 @@ def _f(value: float) -> str:
     return f"{value:.1f}"
 
 
-def _svg(groups: dict[str, list[dict]], facts: dict) -> str:
+def _svg(groups: dict[str, list[dict]], facts: dict, ids: dict) -> str:
+    """ids: component name -> its number, for the group's id (pm-c-n), which the system map links to."""
     weight = {name: max(m["lines"]["code"], 1) for ms in groups.values() for m in ms for name in [m["name"]]}
     outer = squarify([(c, sum(weight[m["name"]] for m in ms)) for c, ms in groups.items()], 0, 0, WIDTH, HEIGHT)
     out = [f'<svg id="package-svg" viewBox="0 0 {WIDTH} {HEIGHT}" '
@@ -245,7 +246,8 @@ def _svg(groups: dict[str, list[dict]], facts: dict) -> str:
     for component in sorted(outer):
         x, y, w, h = outer[component]
         header = HEADER if w > 40 and h > 2 * HEADER else 0
-        out.append(f'<g class="c" data-component="{escape(component)}">')
+        anchor = f' id="pm-c-{ids[component]}"' if component in ids else ""
+        out.append(f'<g class="c"{anchor} data-component="{escape(component)}">')
         out.append(f'<rect x="{_f(x + .5)}" y="{_f(y + .5)}" width="{_f(max(w - 1, .1))}" height="{_f(max(h - 1, .1))}"/>')
         if header and len(component) * CHAR + 2 * PAD < w:
             out.append(f'<text class="c-label" x="{_f(x + 2 * PAD)}" y="{_f(y + 13)}">{escape(component)}</text>')
