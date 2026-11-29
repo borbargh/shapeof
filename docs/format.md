@@ -58,7 +58,27 @@ so almost any change is a new version:
   itself, so `lending.store` has no entry.
 - An `__init__.py` directly in a source root has no name, and is listed in `errors`. When two
   files give one name (`a.py` and `a/__init__.py`), the package wins, as in Python, and the other
-  file is listed in `errors`.
+  file is listed in `errors`. When two roots give one name, the root listed first in the config
+  wins, as on `sys.path`, and the other file is listed in `errors`.
+- Each part of a name is normalized to NFKC, as Python does for identifiers (PEP 3131); the
+  `path` keeps the file's name as it is on disk.
+
+**What is left out.** Only `.py` files are modules (not `.pyi`, `.pyc` or anything else). These
+are skipped without an error: files the config's `exclude` matches, and any file or folder whose
+name starts with `.` (such as `.git` or `.venv`). A folder the config wholly excludes (see
+`docs/config.md`) is not even entered, so nothing under it is read or reported, whatever it is.
+These are listed in `errors` and skipped:
+- a **symlink**, to a file or a folder, inside the root or out of it: none is ever followed, so
+  nothing outside the project is read and no file gets two names. A root that is itself a
+  symlink is a config error;
+- a folder whose name is not a Python identifier (`my-tools`), once, and nothing under it is
+  entered; a file whose name is not one (`run-me.py`). An excluded one is not listed;
+- a folder or file that cannot be read, or a file that cannot be decoded.
+
+**Reading.** A file is decoded as Python decodes it: by its PEP 263 coding line
+(`# -*- coding: latin-1 -*-`), else as UTF-8, dropping a byte-order mark. Whatever Python
+refuses is an error for that file, and the rest is extracted: an unknown encoding, a coding line
+that disagrees with a byte-order mark, or bytes that do not decode.
 
 ## Classes and functions
 

@@ -93,6 +93,27 @@ def test_example_config_agrees_with_the_example_data():
     assert data["findings"]["complexity_threshold"] == cfg.complexity_threshold
 
 
+@pytest.mark.parametrize(
+    "exclude, folder, whole",
+    [
+        ("src/vendor/**", "src/vendor", True),
+        ("src/vendor/**", "src/vendor/x/y", True),
+        ("src/vendor/**", "src/vendorx", False),
+        ("src/vendor/**", "src", False),
+        ("**/node_modules/**", "web/node_modules", True),
+        ("**/node_modules/**", "node_modules", True),
+        ("src/**", "src/a", True),
+        ("**", "anything", True),
+        ("src/a/*/*.py", "src/a", False),  # src/a/b.py is not excluded
+        ("src/vendor/*", "src/vendor", False),  # only one level
+        ("src/vendor/**/*.py", "src/vendor", False),  # only .py files
+    ],
+)
+def test_excludes_folder_only_when_every_file_under_it_is_excluded(tmp_path, exclude, folder, whole):
+    cfg = load_text(tmp_path, MINIMAL.replace('name = "tiny"', f'name = "tiny"\nexclude = ["{exclude}"]'))
+    assert cfg.excludes_folder(folder) is whole
+
+
 def test_excluded():
     cfg = config.load(EXAMPLE)
     assert cfg.excluded("src/lending/__pycache__/domain.cpython-311.py")
