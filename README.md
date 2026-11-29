@@ -72,8 +72,9 @@ which only they use; without it they are skipped, and pytest says why:
 .venv/bin/python -m pytest -q tests/browser
 ```
 
-See [`docs/SPEC.md`](docs/SPEC.md) for what shapeof is meant to do and [`AGENTS.md`](AGENTS.md)
-for how this repository is worked on.
+See [`docs/SPEC.md`](docs/SPEC.md) for what shapeof is meant to do,
+[`docs/tool-comparison.md`](docs/tool-comparison.md) for how it compares with radon, pydeps and
+emerge, and [`AGENTS.md`](AGENTS.md) for how this repository is worked on.
 
 ## Licence
 
