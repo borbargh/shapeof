@@ -1,0 +1,17 @@
+# SO-1: six modules with a known import graph (tests/test_metrics.py works the numbers by hand).
+
+[project]
+name = "so1"
+roots = ["src"]
+
+[[component]]
+name = "core"
+paths = ["src/core/**"]
+
+[[component]]
+name = "store"
+paths = ["src/store/**"]
+
+[[component]]
+name = "app"
+paths = ["src/app/**"]
