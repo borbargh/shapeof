@@ -90,7 +90,7 @@ accept.
 ## SO-AD-007: External imports are recorded by top-level import name
 
 **Date**: 2026-11-29
-**Status**: Accepted (owner)
+**Status**: Accepted (owner), in the phase 1 planning discussion, 2026-11-29
 
 ### Decision
 An external import is recorded by its top-level import name (`yaml`), not by the distribution

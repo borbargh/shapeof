@@ -17,7 +17,7 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-CI (`.github/workflows/ci.yml`) runs the tests on Linux and macOS, Python 3.11 to 3.13. Write
+CI (`.github/workflows/ci.yml`) runs the tests on Linux and macOS, Python 3.11 to 3.14. Write
 code that runs on 3.11: no 3.12+ syntax or library calls (for example `PurePath.full_match`).
 
 ## Rules
