@@ -83,8 +83,8 @@ boxes and arrows (what runs on which machine).
   line of its docstring.
 - **FR-1.4** Per function and method, it records: name, line span, lines of code, the number of
   parameters, the cyclomatic complexity (McCabe, counted on the AST: `if`, `for`, `while`,
-  `except`, `with`, `assert`, boolean operators, comprehension `if`s, `match` cases; nothing
-  else, so not a conditional expression or a comprehension's `for`), and the first line of its
+  `except`, `with`, `assert`, boolean operators, conditional expressions, comprehension `for`s
+  and `if`s, `match` cases, as radon and mccabe count them), and the first line of its
   docstring. `docs/format.md` (Classes and functions) gives the exact counting.
 - **FR-1.5** A file that does not parse is listed under `errors`, with its path, the line and the
   parser's message. The run goes on and exits 0 unless `--strict` is given.
@@ -286,4 +286,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.6 | 2026-11-29 | FR-1.1: symlinks are never followed. `docs/format.md` adds the rules for left-out files (hidden, excluded, symlinks, names that are not identifiers), roots giving one name, NFKC names, decoding (PEP 263, BOM; whatever Python refuses is an error), and wholly excluded folders, which are not entered (NFR-4). |
 | 0.7 | 2026-11-29 | FR-1.6: determinism holds for the same Python minor version, since parsing uses the running Python's grammar. `docs/format.md` adds Parsing, line ends, what is a docstring, and that `__import__` and `importlib` calls are not imports. |
 | 0.8 | 2026-11-29 | Format 1 changed in place, as it is unreleased (frozen at the first release that writes data files): `tool.python` records the parsing Python's minor version (FR-1.6, FR-5.1). `from __future__` imports are not dependencies. |
-| 0.9 | 2026-11-29 | FR-1.3: an `ABCMeta` metaclass also makes a class abstract, and names are matched as written. FR-1.4: only the listed decision points count; `docs/format.md` gives the exact counting (one per `with` statement, each extra boolean operand, lambdas count for their function, nested definitions for themselves). |
+| 0.9 | 2026-11-29 | FR-1.3: an `ABCMeta` metaclass also makes a class abstract, and names are matched as written. FR-1.4: conditional expressions and comprehension `for` clauses also count, as in radon and mccabe, so the numbers compare (FR-6); `docs/format.md` gives the exact counting (one per `with` statement, each extra boolean operand, lambdas count for their function, nested definitions for themselves). |

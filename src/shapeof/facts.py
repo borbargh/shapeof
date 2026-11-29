@@ -169,7 +169,8 @@ def _definitions_of(module: str, tree: ast.Module, code_lines: set[int], docstri
 
 def complexity(function: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
     """McCabe's number for the function's own body: 1, plus one per decision point of SPEC
-    FR-1.4. A nested function or class counts for itself, not here; a lambda counts here."""
+    FR-1.4, counted as radon and mccabe count them. A nested function or class counts for
+    itself, not here; a lambda counts here."""
     count = 1
     stack = list(function.body)
     while stack:
@@ -177,12 +178,12 @@ def complexity(function: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
         if isinstance(node, _DEFINITIONS):
             continue
         if isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.With, ast.AsyncWith,
-                             ast.Assert, ast.ExceptHandler, ast.match_case)):
+                             ast.Assert, ast.ExceptHandler, ast.match_case, ast.IfExp)):
             count += 1
         elif isinstance(node, ast.BoolOp):
             count += len(node.values) - 1
         elif isinstance(node, ast.comprehension):
-            count += len(node.ifs)
+            count += 1 + len(node.ifs)  # its for clause, and each of its ifs
         stack.extend(ast.iter_child_nodes(node))
     return count
 

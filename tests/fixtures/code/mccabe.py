@@ -103,12 +103,20 @@ def and_or_3(a, b, c):
     return a and b or c
 
 
-def comprehension_two_ifs_3(items):
+def comprehension_two_ifs_4(items):
     return [x for x in items if x if x > 1]
 
 
-def comprehension_for_not_counted_1(rows):
+def comprehension_two_fors_3(rows):
     return [cell for row in rows for cell in row]
+
+
+def comprehension_two_fors_one_if_4(rows):
+    return {cell for row in rows for cell in row if cell}
+
+
+def generator_expression_2(items):
+    return sum(x for x in items)
 
 
 def match_three_cases_4(command):
@@ -121,8 +129,12 @@ def match_three_cases_4(command):
             pass
 
 
-def conditional_expression_not_counted_1(x):
+def conditional_expression_2(x):
     return 1 if x else 0
+
+
+def nested_conditional_expression_3(x, y):
+    return 1 if x else (2 if y else 3)
 
 
 def lambda_counts_for_its_function_2(items):

@@ -116,7 +116,7 @@ def test_each_decision_point_of_fr_1_4():
         for f in analyze("mccabe").functions
         if f["id"].split(":")[1] not in ("one", "three", "seven")
     }
-    assert len(found) == 18
+    assert len(found) == 21
     assert {k: v for k, v in found.items() if v[0] != v[1]} == {}
 
 

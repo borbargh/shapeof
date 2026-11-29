@@ -121,14 +121,15 @@ Lambdas are not recorded. `async def` is recorded like `def`.
 - `complexity` is McCabe's number for the function's own body: 1, plus one for each
   - `if` or `elif`, `for` or `async for`, `while`, `with` or `async with` (one per statement,
     however many items), `assert`;
+  - conditional expression (`x if c else y`), each one when they nest;
   - `except` or `except*` handler (`finally` and `else` add nothing);
   - `case` of a `match`, the wildcard `case _` included;
-  - `if` clause of a comprehension;
+  - `for` clause and `if` clause of a comprehension or generator expression
+    (`[c for r in rows for c in r if c]` adds 3);
   - extra operand of a boolean operator: `a and b and c` adds 2, `a and b or c` adds 2.
 
-  Nothing else counts, following SPEC FR-1.4 exactly: not a conditional expression
-  (`x if c else y`), nor a comprehension's `for`. Only the body counts, not decorators, defaults
-  or annotations. A lambda's decisions count for the function it is in, since lambdas are not
+  This is how radon and mccabe count, so the numbers compare (SPEC FR-6). Only the body
+  counts, not decorators, defaults or annotations. A lambda's decisions count for the function it is in, since lambdas are not
   recorded; a nested function or class counts for itself and not for the function around it.
 - A class is `abstract` when a base's last name part is `Protocol` or `ABC` (`Protocol`,
   `typing.Protocol[T]`, `abc.ABC`), when its metaclass's last part is `ABCMeta`, or when one of
