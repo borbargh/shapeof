@@ -1,0 +1,53 @@
+# The golden end-to-end fixture: an invented app that waters plants (tests/test_extract.py).
+# Its data file is golden.json, next to this file.
+
+[project]
+name = "sprout"
+roots = ["src"]
+exclude = ["src/sprout/vendor/**"]
+complexity_threshold = 4
+
+[[component]]
+name = "core"
+paths = ["src/sprout/core/**"]
+description = "Plants and watering schedules."
+
+[[component]]
+name = "io"
+paths = ["src/sprout/io/**"]
+
+[[component]]
+name = "cli"
+paths = ["src/sprout/cli.py"]
+
+[[tag]]
+name = "pure"
+paths = ["src/sprout/core/**"]
+
+[[tag]]
+name = "device"
+paths = ["src/sprout/io/**"]
+
+[[rule]]
+from = "pure"
+to = "device"
+reason = "The core never touches a device."
+# Listed out of order: the data file sorts them. Neither file imports a device.
+except = ["src/sprout/core/plant.py", "src/sprout/core/__init__.py"]
+
+[[system.box]]
+id = "pi"
+label = "Garden computer"
+kind = "machine"
+components = ["io", "core", "cli"]
+
+[[system.box]]
+id = "sensor"
+label = "Soil sensor"
+kind = "external"
+description = "Reports soil moisture."
+
+[[system.arrow]]
+from = "pi"
+to = "sensor"
+label = "I2C"

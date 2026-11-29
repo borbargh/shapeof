@@ -1,0 +1,528 @@
+{
+  "classes": [
+    {
+      "abstract": false,
+      "bases": [
+        "Plant"
+      ],
+      "doc": null,
+      "id": "sprout.core.plant:Fern",
+      "lines": [
+        13,
+        16
+      ],
+      "methods": [
+        "sprout.core.plant:Fern.thirst"
+      ]
+    },
+    {
+      "abstract": true,
+      "bases": [
+        "ABC"
+      ],
+      "doc": "A plant in a pot.",
+      "id": "sprout.core.plant:Plant",
+      "lines": [
+        6,
+        10
+      ],
+      "methods": [
+        "sprout.core.plant:Plant.thirst"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "description": null,
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 1,
+        "classes": 0,
+        "complexity_max": 1,
+        "complexity_mean": 1.0,
+        "d": 0.0,
+        "functions": 1,
+        "i": 1.0,
+        "loc": 5,
+        "modules": 1
+      },
+      "modules": [
+        "sprout.cli"
+      ],
+      "name": "cli"
+    },
+    {
+      "description": "Plants and watering schedules.",
+      "metrics": {
+        "a": 0.5,
+        "ca": 2,
+        "ce": 1,
+        "classes": 2,
+        "complexity_max": 6,
+        "complexity_mean": 2.75,
+        "d": 0.167,
+        "functions": 4,
+        "i": 0.333,
+        "loc": 22,
+        "modules": 3
+      },
+      "modules": [
+        "sprout.core",
+        "sprout.core.plant",
+        "sprout.core.schedule"
+      ],
+      "name": "core"
+    },
+    {
+      "description": null,
+      "metrics": {
+        "a": 0.0,
+        "ca": 1,
+        "ce": 1,
+        "classes": 0,
+        "complexity_max": 1,
+        "complexity_mean": 1.0,
+        "d": 0.5,
+        "functions": 1,
+        "i": 0.5,
+        "loc": 4,
+        "modules": 3
+      },
+      "modules": [
+        "sprout.io",
+        "sprout.io.pump",
+        "sprout.io.thermomètre"
+      ],
+      "name": "io"
+    }
+  ],
+  "errors": [
+    {
+      "line": 3,
+      "message": "unmatched ')'",
+      "path": "src/sprout/io/broken.py"
+    }
+  ],
+  "extras": {},
+  "findings": {
+    "complex": [
+      "sprout.core.schedule:due"
+    ],
+    "complexity_threshold": 4,
+    "cycles": [
+      {
+        "closing": [
+          {
+            "from": "io",
+            "to": "core"
+          }
+        ],
+        "level": "component",
+        "members": [
+          "core",
+          "io"
+        ]
+      },
+      {
+        "closing": [
+          {
+            "from": "sprout.io.pump",
+            "to": "sprout.core.schedule"
+          }
+        ],
+        "level": "module",
+        "members": [
+          "sprout.core.schedule",
+          "sprout.io.pump"
+        ]
+      }
+    ],
+    "unassigned": [
+      "sprout"
+    ],
+    "violations": [
+      {
+        "from": "pure",
+        "imports": "sprout.io.pump",
+        "line": 4,
+        "module": "sprout.core.schedule",
+        "reason": "The core never touches a device.",
+        "to": "device"
+      }
+    ]
+  },
+  "format": 1,
+  "functions": [
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "sprout.cli:main",
+      "lines": [
+        8,
+        10
+      ],
+      "loc": 3,
+      "params": 0
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "sprout.core.plant:Fern.thirst",
+      "lines": [
+        15,
+        16
+      ],
+      "loc": 2,
+      "params": 1
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "sprout.core.plant:Plant.thirst",
+      "lines": [
+        10,
+        10
+      ],
+      "loc": 1,
+      "params": 1
+    },
+    {
+      "complexity": 6,
+      "doc": "Whether the plant needs water now.",
+      "id": "sprout.core.schedule:due",
+      "lines": [
+        7,
+        16
+      ],
+      "loc": 9,
+      "params": 3
+    },
+    {
+      "complexity": 3,
+      "doc": null,
+      "id": "sprout.core.schedule:run",
+      "lines": [
+        19,
+        22
+      ],
+      "loc": 4,
+      "params": 1
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "sprout.io.pump:water",
+      "lines": [
+        6,
+        7
+      ],
+      "loc": 2,
+      "params": 1
+    }
+  ],
+  "modules": [
+    {
+      "classes": [],
+      "component": null,
+      "doc": "Sprout waters plants on a schedule.",
+      "functions": [],
+      "imports": [],
+      "lines": {
+        "blank": 0,
+        "code": 0,
+        "comment": 0,
+        "doc": 1,
+        "total": 1
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 0,
+        "d": 1.0,
+        "i": 0.0
+      },
+      "name": "sprout",
+      "path": "src/sprout/__init__.py",
+      "tags": []
+    },
+    {
+      "classes": [],
+      "component": "cli",
+      "doc": "The command line.",
+      "functions": [
+        "sprout.cli:main"
+      ],
+      "imports": [
+        {
+          "internal": false,
+          "line": 3,
+          "module": "sys"
+        },
+        {
+          "internal": true,
+          "line": 5,
+          "module": "sprout.core.schedule"
+        }
+      ],
+      "lines": {
+        "blank": 4,
+        "code": 5,
+        "comment": 0,
+        "doc": 1,
+        "total": 10
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 1,
+        "d": 0.0,
+        "i": 1.0
+      },
+      "name": "sprout.cli",
+      "path": "src/sprout/cli.py",
+      "tags": []
+    },
+    {
+      "classes": [],
+      "component": "core",
+      "doc": null,
+      "functions": [],
+      "imports": [],
+      "lines": {
+        "blank": 0,
+        "code": 0,
+        "comment": 0,
+        "doc": 0,
+        "total": 0
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 0,
+        "d": 1.0,
+        "i": 0.0
+      },
+      "name": "sprout.core",
+      "path": "src/sprout/core/__init__.py",
+      "tags": [
+        "pure"
+      ]
+    },
+    {
+      "classes": [
+        "sprout.core.plant:Fern",
+        "sprout.core.plant:Plant"
+      ],
+      "component": "core",
+      "doc": "Plants and how thirsty they are.",
+      "functions": [
+        "sprout.core.plant:Fern.thirst",
+        "sprout.core.plant:Plant.thirst"
+      ],
+      "imports": [
+        {
+          "internal": false,
+          "line": 3,
+          "module": "abc"
+        }
+      ],
+      "lines": {
+        "blank": 6,
+        "code": 7,
+        "comment": 1,
+        "doc": 2,
+        "total": 16
+      },
+      "metrics": {
+        "a": 0.5,
+        "ca": 1,
+        "ce": 0,
+        "d": 0.5,
+        "i": 0.0
+      },
+      "name": "sprout.core.plant",
+      "path": "src/sprout/core/plant.py",
+      "tags": [
+        "pure"
+      ]
+    },
+    {
+      "classes": [],
+      "component": "core",
+      "doc": "When to water.",
+      "functions": [
+        "sprout.core.schedule:due",
+        "sprout.core.schedule:run"
+      ],
+      "imports": [
+        {
+          "internal": true,
+          "line": 3,
+          "module": "sprout.core.plant"
+        },
+        {
+          "internal": true,
+          "line": 4,
+          "module": "sprout.io.pump"
+        }
+      ],
+      "lines": {
+        "blank": 5,
+        "code": 15,
+        "comment": 0,
+        "doc": 2,
+        "total": 22
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 2,
+        "ce": 2,
+        "d": 0.5,
+        "i": 0.5
+      },
+      "name": "sprout.core.schedule",
+      "path": "src/sprout/core/schedule.py",
+      "tags": [
+        "pure"
+      ]
+    },
+    {
+      "classes": [],
+      "component": "io",
+      "doc": null,
+      "functions": [],
+      "imports": [],
+      "lines": {
+        "blank": 0,
+        "code": 0,
+        "comment": 0,
+        "doc": 0,
+        "total": 0
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 0,
+        "d": 1.0,
+        "i": 0.0
+      },
+      "name": "sprout.io",
+      "path": "src/sprout/io/__init__.py",
+      "tags": [
+        "device"
+      ]
+    },
+    {
+      "classes": [],
+      "component": "io",
+      "doc": "Drives the water pump.",
+      "functions": [
+        "sprout.io.pump:water"
+      ],
+      "imports": [
+        {
+          "internal": true,
+          "line": 3,
+          "module": "sprout.core.schedule"
+        }
+      ],
+      "lines": {
+        "blank": 3,
+        "code": 3,
+        "comment": 0,
+        "doc": 1,
+        "total": 7
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 1,
+        "ce": 1,
+        "d": 0.5,
+        "i": 0.5
+      },
+      "name": "sprout.io.pump",
+      "path": "src/sprout/io/pump.py",
+      "tags": [
+        "device"
+      ]
+    },
+    {
+      "classes": [],
+      "component": "io",
+      "doc": "Reads the soil temperature.",
+      "functions": [],
+      "imports": [],
+      "lines": {
+        "blank": 1,
+        "code": 1,
+        "comment": 0,
+        "doc": 1,
+        "total": 3
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 0,
+        "d": 1.0,
+        "i": 0.0
+      },
+      "name": "sprout.io.thermomètre",
+      "path": "src/sprout/io/thermomètre.py",
+      "tags": [
+        "device"
+      ]
+    }
+  ],
+  "project": {
+    "commit": null,
+    "date": null,
+    "language": "python",
+    "name": "sprout"
+  },
+  "rules": [
+    {
+      "except": [
+        "src/sprout/core/__init__.py",
+        "src/sprout/core/plant.py"
+      ],
+      "from": "pure",
+      "reason": "The core never touches a device.",
+      "to": "device"
+    }
+  ],
+  "system": {
+    "arrows": [
+      {
+        "from": "pi",
+        "label": "I2C",
+        "to": "sensor"
+      }
+    ],
+    "boxes": [
+      {
+        "components": [
+          "cli",
+          "core",
+          "io"
+        ],
+        "description": null,
+        "id": "pi",
+        "kind": "machine",
+        "label": "Garden computer"
+      },
+      {
+        "components": [],
+        "description": "Reports soil moisture.",
+        "id": "sensor",
+        "kind": "external",
+        "label": "Soil sensor"
+      }
+    ]
+  },
+  "tool": {
+    "name": "shapeof",
+    "python": "3.14",
+    "version": "0.1.0"
+  }
+}

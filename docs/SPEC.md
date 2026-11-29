@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.3 (2026-11-29) |
+| Status | Draft v0.12 (2026-11-29) |
 | Owner | the repository owner (borbargh) |
 | Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
 | Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
@@ -92,6 +92,11 @@ boxes and arrows (what runs on which machine).
   a byte-identical data file. The parser's grammar is that of the running Python, so the data
   file records its minor version as `tool.python` (`docs/format.md`, Parsing), with sorted keys and sorted lists. The date recorded is the commit's date, never the time
   of the run.
+- **FR-1.7** Exit codes: 0 when the data file is written; 1 when it is written, `--strict` was
+  given and `errors` is not empty; 2 when nothing is written (a usage error, a config that
+  cannot be used, a missing or unreadable root, a file two components match, an output that
+  cannot be written), with one line on standard error saying why. With entries under `errors`,
+  one line on standard error gives their number.
 
 ### FR-2 Project config (`shapeof.toml`)
 [`config.md`](config.md) is the full reference: keys, defaults, glob syntax, and what the loader
@@ -289,3 +294,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.9 | 2026-11-29 | FR-1.3: an `ABCMeta` metaclass also makes a class abstract, and names are matched as written. FR-1.4: conditional expressions and comprehension `for` clauses also count, as in radon and mccabe, so the numbers compare (FR-6); `docs/format.md` gives the exact counting (one per `with` statement, each extra boolean operand, lambdas count for their function, nested definitions for themselves). |
 | 0.10 | 2026-11-29 | FR-3.1: D is computed before rounding; `docs/format.md` adds that Ca and Ce count distinct modules, that unassigned modules count as outside every component, that only imports between modules in the data count, and that rounding is Python's `round` (half to even). |
 | 0.11 | 2026-11-29 | FR-3.2 and FR-3.3: `docs/format.md` gives the cycle and violation rules (closing edges from a sorted search, component cycles without unassigned modules, `except` matched on the importing module, imports of modules without an entry never violate). FR-2.4: two rules with the same `from` and `to` are a config error, whatever their reasons. FR-3.1: rounding is of the double's exact value, with the Java equivalent. |
+| 0.12 | 2026-11-29 | FR-1.7 added: the exit codes and messages of `shapeof extract`. FR-5.1: the commit is `HEAD` of the git repository holding the project root, read from disk as it is (`docs/format.md`, Commit). The status line gives the current version. |

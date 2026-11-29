@@ -9,7 +9,13 @@ Robert C. Martin's component metrics, a drill-down to classes and functions, and
 rule violations and cycles. A small `shapeof.toml` per project says what the code cannot: which
 folders form which components, which dependencies are forbidden, and what runs where.
 
-**Status:** early development; Python first. Nothing is usable yet. See the
+**Status:** early development; Python first. The extractor works; the page does not exist yet:
+
+```bash
+shapeof extract --config shapeof.toml --out data.json
+```
+
+See the
 [specification](docs/SPEC.md) and the [decisions](docs/decisions.md).
 
 ## Privacy

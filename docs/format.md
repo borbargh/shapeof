@@ -44,12 +44,16 @@ so almost any change is a new version:
   `round`, and written as floats (`0.0`, never `0`), so Python 3.11 to 3.14 write the same bytes.
   NaN and infinity are not JSON; the writer refuses them.
 - **No absent keys.** A value that does not apply is `null` or `[]`. The fields that can be
-  `null`: `project.commit` and `project.date` (no git repository), `modules[].component` (no
+  `null`: `project.commit` and `project.date` (no git repository, or one with no commit, or
+  no `git` to ask), `modules[].component` (no
   component matches), `doc` (no docstring, or `--no-docstrings`), a component's or box's
   `description` (none in the config), and `errors[].line` (the error has no line).
 - **Paths.** POSIX (`/`), relative to the project root (the folder holding `shapeof.toml`); never
   absolute, never with `\`, and with no empty, `.` or `..` segment and no trailing `/`, so each
   file has exactly one spelling. Being relative also keeps a user's own folders out of the file.
+- **Commit.** `project.commit` is the full hash of `HEAD` in the git repository that holds the
+  project root (the project may be a folder inside it), as `git` reports it. The files are read
+  as they are on disk, so uncommitted changes are extracted but not marked.
 - **Date.** The commit's committer date in UTC, `YYYY-MM-DDTHH:MM:SSZ`. Never the time of the run.
 - **Python.** `tool.python` is the minor version of the Python that parsed the code (`3.14`),
   because its grammar decides what parses (see Parsing). The same commit, config and
