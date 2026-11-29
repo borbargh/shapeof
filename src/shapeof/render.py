@@ -11,7 +11,7 @@ import hashlib
 import json
 from html import escape
 
-from shapeof import dataformat, dependency_graph, package_map
+from shapeof import dataformat, dependency_graph, main_sequence, package_map
 
 VIEWS = [
     ("package-map", "Package map", "components and modules, sized by lines of code"),
@@ -80,10 +80,10 @@ def render(doc: dict) -> str:
     project, tool = doc["project"], doc["tool"]
     name = escape(project["name"])
     nav = [f'<a href="#{view}">{title}</a>' for view, title, _ in VIEWS]
-    sections = [package_map.section(doc), dependency_graph.section(doc)] + [
+    sections = [package_map.section(doc), dependency_graph.section(doc), main_sequence.section(doc)] + [
         f'<section id="{view}">\n<h2>{title}</h2>\n'
         f'<p class="placeholder">This view, {about}, comes in a later version of shapeof.</p>\n</section>'
-        for view, title, about in VIEWS[2:]
+        for view, title, about in VIEWS[3:]
     ]
     if doc["errors"]:
         nav.append(f'<a href="#errors">Errors ({len(doc["errors"])})</a>')
@@ -97,7 +97,7 @@ def render(doc: dict) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<meta name="referrer" content="no-referrer">',
         f"<title>{name} — shapeof</title>",
-        f"<style>{STYLE}{package_map.style()}{dependency_graph.style()}</style>",
+        f"<style>{STYLE}{package_map.style()}{dependency_graph.style()}{main_sequence.style()}</style>",
         "</head>",
         "<body>",
         f'<header id="header">\n<h1>{name}</h1>\n<p class="facts">{_facts(project, tool)}</p>\n</header>',

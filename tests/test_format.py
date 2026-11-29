@@ -456,6 +456,28 @@ def _neither_name_nor_null(doc):
     doc["modules"][0]["component"] = 7
 
 
+def _unknown_component(doc):
+    doc["modules"][1]["component"] = "nowhere"
+
+
+def _unknown_function(doc):
+    doc["modules"][1]["functions"].append("lending.domain:ghost")
+
+
+def _unknown_class(doc):
+    doc["modules"][1]["classes"].append("lending.domain:Ghost")
+
+
+@pytest.mark.parametrize("breaks", [_unknown_component, _unknown_function, _unknown_class],
+                         ids=lambda f: f.__name__.strip("_"))
+def test_check_refuses_a_module_that_names_what_is_not_there(breaks):
+    """The schema cannot see these; the page would fail on them."""
+    doc = lending()
+    breaks(doc)
+    with pytest.raises(dataformat.FormatError, match="which is not in"):
+        dataformat.check(doc)
+
+
 @pytest.mark.parametrize("breaks", [
     _wrong_type, _bool_for_integer, _unknown_key, _missing_nested_key, _missing_top_level_object,
     _wrong_enum, _short_span, _neither_name_nor_null,
