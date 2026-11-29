@@ -424,6 +424,51 @@ def test_check_refuses_a_document_missing_a_list():
         dataformat.check(doc)
 
 
+def _wrong_type(doc):
+    doc["modules"][0]["lines"]["code"] = "7"
+
+
+def _bool_for_integer(doc):
+    doc["findings"]["complexity_threshold"] = True
+
+
+def _unknown_key(doc):
+    doc["project"]["owner"] = "someone"
+
+
+def _missing_nested_key(doc):
+    del doc["modules"][1]["metrics"]["d"]
+
+
+def _missing_top_level_object(doc):
+    del doc["project"]
+
+
+def _wrong_enum(doc):
+    doc["findings"]["cycles"][0]["level"] = "package"
+
+
+def _short_span(doc):
+    doc["functions"][0]["lines"] = [3]
+
+
+def _neither_name_nor_null(doc):
+    doc["modules"][0]["component"] = 7
+
+
+@pytest.mark.parametrize("breaks", [
+    _wrong_type, _bool_for_integer, _unknown_key, _missing_nested_key, _missing_top_level_object,
+    _wrong_enum, _short_span, _neither_name_nor_null,
+], ids=lambda f: f.__name__.strip("_"))
+def test_check_refuses_a_document_of_the_wrong_shape(breaks):
+    """check walks the schema's structure, so a reader can trust every key and type it reads."""
+    doc = lending()
+    breaks(doc)
+    assert not is_valid(doc)
+    with pytest.raises(dataformat.FormatError):
+        dataformat.check(doc)
+
+
 def test_extras_is_open():
     doc = lending()
     doc["extras"] = {"coverage": {"lending.domain": [1, 2, 3]}}

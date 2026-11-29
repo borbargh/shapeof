@@ -3,12 +3,15 @@
 Every piece of text from the data goes through html.escape, and the data embedded for the page's
 script is JSON with `<`, U+2028 and U+2029 written as escapes, so text from the codebase can never
 open an element or close the data block. The page loads nothing: a Content-Security-Policy
-forbids every fetch, and there are no URLs in it."""
+forbids every fetch, and there are no URLs in it. The page's one script runs by its sha256 hash,
+never by 'unsafe-inline'."""
 
+import base64
+import hashlib
 import json
 from html import escape
 
-from shapeof import dataformat
+from shapeof import dataformat, package_map
 
 VIEWS = [
     ("package-map", "Package map", "components and modules, sized by lines of code"),
@@ -16,7 +19,26 @@ VIEWS = [
     ("main-sequence", "Main sequence", "each component's instability against its abstractness"),
     ("system-map", "System map", "what runs where, from the config's boxes and arrows"),
 ]
-POLICY = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+POLICY = "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'"
+
+# The page's script. It only copies a module's details, already in the page as its <title>, into
+# the details panel on hover or focus; it writes text, never markup. No "</" may appear in it.
+SCRIPT = """
+"use strict";
+(function () {
+  var panel = document.getElementById("package-detail");
+  var map = document.getElementById("package-svg");
+  if (!panel || !map) { return; }
+  panel.hidden = false;
+  function show(event) {
+    var module = event.target.closest ? event.target.closest(".m") : null;
+    var title = module ? module.querySelector("title") : null;
+    if (title) { panel.textContent = title.textContent; }
+  }
+  map.addEventListener("mouseover", show);
+  map.addEventListener("focusin", show);
+})();
+"""
 
 STYLE = """
 :root { color-scheme: light dark; --fg: #1f2328; --bg: #ffffff; --muted: #59636e; --line: #d1d9e0;
@@ -55,10 +77,10 @@ def render(doc: dict) -> str:
     project, tool = doc["project"], doc["tool"]
     name = escape(project["name"])
     nav = [f'<a href="#{view}">{title}</a>' for view, title, _ in VIEWS]
-    sections = [
+    sections = [package_map.section(doc)] + [
         f'<section id="{view}">\n<h2>{title}</h2>\n'
         f'<p class="placeholder">This view, {about}, comes in a later version of shapeof.</p>\n</section>'
-        for view, title, about in VIEWS
+        for view, title, about in VIEWS[1:]
     ]
     if doc["errors"]:
         nav.append(f'<a href="#errors">Errors ({len(doc["errors"])})</a>')
@@ -68,11 +90,11 @@ def render(doc: dict) -> str:
         '<html lang="en">',
         "<head>",
         '<meta charset="utf-8">',
-        f'<meta http-equiv="Content-Security-Policy" content="{POLICY}">',
+        f'<meta http-equiv="Content-Security-Policy" content="{POLICY.format(digest=_digest(SCRIPT))}">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<meta name="referrer" content="no-referrer">',
         f"<title>{name} — shapeof</title>",
-        f"<style>{STYLE}</style>",
+        f"<style>{STYLE}{package_map.style()}</style>",
         "</head>",
         "<body>",
         f'<header id="header">\n<h1>{name}</h1>\n<p class="facts">{_facts(project, tool)}</p>\n</header>',
@@ -81,6 +103,7 @@ def render(doc: dict) -> str:
         *sections,
         "</main>",
         f'<script type="application/json" id="shapeof-data">{_embedded(doc)}</script>',
+        f"<script>{SCRIPT}</script>",
         "</body>",
         "</html>",
         "",
@@ -111,6 +134,11 @@ def _errors(errors: list[dict]) -> str:
     )
 
 
+def _digest(script: str) -> str:
+    """The base64 sha256 of a script's exact text, as a CSP script-src hash names it."""
+    return base64.b64encode(hashlib.sha256(script.encode("utf-8")).digest()).decode("ascii")
+
+
 def _embedded(doc: dict) -> str:
     """The data as JSON that is safe inside a script element: no `<`, so no `</script>` or
     `<!--`, and no U+2028 or U+2029, which older JavaScript treats as line ends."""
@@ -124,8 +152,16 @@ def load(text: str) -> dict:
     def refuse(constant):
         raise ValueError(f"{constant} is not a JSON number")
 
+    def one_value_per_key(pairs):
+        found = {}
+        for key, value in pairs:
+            if key in found:
+                raise ValueError(f"the key {key!r} appears twice in one object")
+            found[key] = value
+        return found
+
     try:
-        doc = json.loads(text, parse_constant=refuse)
+        doc = json.loads(text, parse_constant=refuse, object_pairs_hook=one_value_per_key)
     except ValueError as error:
         raise ValueError(f"not JSON: {error}") from error
     dataformat.check(doc)

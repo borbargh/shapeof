@@ -285,8 +285,8 @@ def test_a_repeated_error_is_listed_once(tmp_path):
 # --- NFR-4: speed ------------------------------------------------------------------------------
 
 
-def test_100000_lines_extract_well_within_the_budget(tmp_path):
-    """NFR-4 gives extract and render 30 seconds together for 100,000 lines; extract gets half."""
+def test_100000_lines_extract_and_render_well_within_the_budget(tmp_path):
+    """NFR-4 gives extract and render 30 seconds together for 100,000 lines; the test allows half."""
     folder = tmp_path / "big"
     (folder / "pkg").mkdir(parents=True)
     (folder / "shapeof.toml").write_text(
@@ -301,7 +301,10 @@ def test_100000_lines_extract_well_within_the_budget(tmp_path):
         (folder / "pkg" / f"m{n:03}.py").write_text(f"from pkg import m{(n + 1) % 100:03}\n" + body, encoding="utf-8")
     start = time.perf_counter()
     code, out = extract(folder)
+    page = tmp_path / "big.html"
+    assert cli.main(["render", str(out), "--out", str(page)]) == 0
     elapsed = time.perf_counter() - start
     doc = json.loads(out.read_text(encoding="utf-8"))
     assert code == 0 and sum(m["lines"]["total"] for m in doc["modules"]) == 100_000
+    assert page.read_text(encoding="utf-8").count('class="m ') == 101
     assert elapsed < 15, f"{elapsed:.1f} s"

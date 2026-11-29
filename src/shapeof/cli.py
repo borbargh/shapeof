@@ -60,13 +60,12 @@ def _render(args) -> int:
     except OSError as error:
         return _fail(f"cannot read {args.data}: {error.strerror}")
     try:
-        page = render.render(render.load(raw.decode("utf-8")))
+        doc = render.load(raw.decode("utf-8"))
     except UnicodeDecodeError:
         return _fail(f"{args.data} is not a shapeof data file: not UTF-8")
-    except (ValueError, KeyError, TypeError, AttributeError) as error:
-        reason = str(error) if isinstance(error, ValueError) else f"the data does not match the format's shape: {error!r}"
-        return _fail(f"{args.data} is not a shapeof data file: {reason}")
-    return 0 if _write(args.out, page) else 2
+    except ValueError as error:  # FormatError included: check refuses whatever render cannot read
+        return _fail(f"{args.data} is not a shapeof data file: {error}")
+    return 0 if _write(args.out, render.render(doc)) else 2
 
 
 def _write(out: Path, text: str) -> bool:
