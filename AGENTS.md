@@ -23,6 +23,7 @@ python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest -q
 .venv/bin/shapeof extract --config tests/fixtures/golden/shapeof.toml --out /tmp/golden.json
+.venv/bin/shapeof render tests/fixtures/golden/golden.json --out /tmp/golden.html
 ```
 
 `tests/fixtures/golden/golden.json` is the extractor's whole output for that fixture. When a change
