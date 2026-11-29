@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.13 (2026-11-29) |
+| Status | Draft v0.14 (2026-11-29) |
 | Owner | the repository owner (borbargh) |
 | Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
 | Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
@@ -147,10 +147,16 @@ refuses.
   UTF-8 JSON or that the format checks reject, writing nothing, with exit code 2 and one line on
   standard error (as FR-1.7). Text from the data is escaped wherever it appears, and the embedded
   data writes `<`, U+2028 and U+2029 as JSON escapes, so a docstring or name can never become
-  markup. `--history` comes with the trends view (FR-4.8).
+  markup. The page's script runs only by its sha256 hash in the policy, never by
+  `'unsafe-inline'`. `--history` comes with the trends view (FR-4.8).
 - **FR-4.2 System map:** the `[system]` boxes and arrows. Clicking a box opens its components.
 - **FR-4.3 Package map:** a treemap of components, then modules, sized by lines of code and
-  coloured by mean complexity, or by D, or by tag (a toggle).
+  coloured by mean complexity, or by D, or by tag (a toggle). The layout is squarified; a module
+  with no code counts as one line, so it can be reached; modules in no component form their own
+  `(unassigned)` group, and a component with no modules is named below the map. Mean complexity
+  is coloured in quarters of the complexity threshold, D in fifths, and tag sets with the
+  categorical palette in a fixed order (more than eight sets: seven, then "other"). Each module
+  is focusable, and its name, docstring line and metrics show on hover or focus.
 - **FR-4.4 Dependency graph:** at component level, or module level within a component.
   Rule-breaking edges are red, cycle edges are highlighted, and edge width counts the imports.
 - **FR-4.5 Main-sequence chart:** each component as a point on I (x) and A (y), with the zone of
@@ -301,3 +307,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.11 | 2026-11-29 | FR-3.2 and FR-3.3: `docs/format.md` gives the cycle and violation rules (closing edges from a sorted search, component cycles without unassigned modules, `except` matched on the importing module, imports of modules without an entry never violate). FR-2.4: two rules with the same `from` and `to` are a config error, whatever their reasons. FR-3.1: rounding is of the double's exact value, with the Java equivalent. |
 | 0.12 | 2026-11-29 | FR-1.7 added: the exit codes and messages of `shapeof extract`. FR-5.1: the commit is `HEAD` of the git repository holding the project root, read from disk as it is (`docs/format.md`, Commit). The status line gives the current version. |
 | 0.13 | 2026-11-29 | FR-4.1: the page's Content-Security-Policy, the refusal of a data file the format checks reject (exit 2), escaping of text from the data, and `--history` deferred to the trends view. |
+| 0.14 | 2026-11-29 | FR-4.3: the package map's layout, colour steps and details on hover or focus. FR-4.1: the script runs by its hash. `docs/format.md`: no repeated keys, and `dataformat.check` also checks the schema's structure, so the page refuses a file missing a key instead of failing on it. |

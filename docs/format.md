@@ -5,8 +5,11 @@ define it, and both are normative:
 
 - the JSON Schema, [`src/shapeof/format-v1.schema.json`](../src/shapeof/format-v1.schema.json),
   for every field, its type, and each list's sort key (in the list's `description`);
-- this document, for what a field means and the rules a schema cannot express. Those rules are
-  checked by `shapeof.dataformat.check`.
+- this document, for what a field means and the rules a schema cannot express.
+
+`shapeof.dataformat.check` checks those rules and the schema's structure (every key, its type,
+enum and item count), so a reader such as the page can rely on what it reads; the schema's string
+patterns and length and number limits need a JSON Schema validator.
 
 Two worked examples are in [`examples/data/`](../examples/data): `lending.json`, an invented
 library-loans app with every case below, and `minimal.json`, an empty project outside git.
@@ -55,6 +58,9 @@ so almost any change is a new version:
   project root (the project may be a folder inside it), as `git` reports it. The files are read
   as they are on disk, so uncommitted changes are extracted but not marked.
 - **Date.** The commit's committer date in UTC, `YYYY-MM-DDTHH:MM:SSZ`. Never the time of the run.
+- **One value per key.** No object repeats a key. The writer cannot: it writes Python
+  dictionaries, which hold each key once. A reader refuses a file that does, since JSON parsers
+  disagree on which of the two values counts (the page exits with code 2).
 - **Python.** `tool.python` is the minor version of the Python that parsed the code (`3.14`),
   because its grammar decides what parses (see Parsing). The same commit, config and
   `tool.python` give the same bytes.

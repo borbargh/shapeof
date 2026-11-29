@@ -1,5 +1,6 @@
-"""The data format (docs/format.md): its version, the canonical writer, and the checks that the
-JSON Schema cannot express (sort order, uniqueness, rounding, the version a reader knows)."""
+"""The data format (docs/format.md): its version, the canonical writer, and the checks a reader
+runs: the shape the JSON Schema gives, and what it cannot express (sort order, uniqueness,
+rounding, the version a reader knows)."""
 
 import json
 import sys
@@ -91,12 +92,17 @@ def _at(node, path: str):
 
 
 def check(doc: dict) -> None:
-    """Raise FormatError unless doc is in this format version, sorted, unique and rounded.
+    """Raise FormatError unless doc is in this format version, has the schema's shape, and is
+    sorted, unique and rounded.
 
-    It assumes nothing beyond what it reads; use the JSON Schema for the full shape."""
+    The shape is the schema's structure: every object's keys (required, and no others where it is
+    closed), and each value's type, enum or const, and item count. The schema's string patterns,
+    lengths and number ranges are left to a JSON Schema validator (tests/test_format.py runs one)."""
     version = doc.get("format") if isinstance(doc, dict) else None
     if version != FORMAT:
         raise FormatError(f"unknown data format {version!r}: this shapeof reads format {FORMAT}")
+    spec = schema()
+    _shape(doc, spec, spec, "")
     try:
         for path, key in SORTED:
             for items in _at(doc, path):
@@ -113,3 +119,63 @@ def check(doc: dict) -> None:
                     raise FormatError(f"{path} must be a float rounded to {DECIMALS} places: {value!r}")
     except (KeyError, TypeError) as error:
         raise FormatError(f"the data does not match the format's shape: {error!r}") from error
+
+
+_TYPES = {
+    "object": lambda v: isinstance(v, dict),
+    "array": lambda v: isinstance(v, list),
+    "string": lambda v: isinstance(v, str),
+    "integer": lambda v: isinstance(v, int) and not isinstance(v, bool),
+    "number": lambda v: isinstance(v, (int, float)) and not isinstance(v, bool),
+    "boolean": lambda v: isinstance(v, bool),
+    "null": lambda v: v is None,
+}
+
+
+def _shape(value, node, root: dict, where: str) -> None:
+    """Raise FormatError where value breaks the structure of schema node (see check)."""
+    if node is False:
+        raise FormatError(f"{where or 'the data'}: no value is allowed here")
+    if "$ref" in node:
+        target = root
+        for part in node["$ref"].removeprefix("#/").split("/"):
+            target = target[part]
+        _shape(value, target, root, where)
+    if "oneOf" in node:
+        for branch in node["oneOf"]:
+            try:
+                _shape(value, branch, root, where)
+                break
+            except FormatError:
+                continue
+        else:
+            raise FormatError(f"{where or 'the data'}: {value!r} has none of the allowed shapes")
+    kinds = node.get("type")
+    if kinds is not None:
+        kinds = [kinds] if isinstance(kinds, str) else kinds
+        if not any(_TYPES[k](value) for k in kinds):
+            raise FormatError(f"{where or 'the data'}: must be {' or '.join(kinds)}, not {type(value).__name__}")
+    if "const" in node and value != node["const"]:
+        raise FormatError(f"{where}: must be {node['const']!r}")
+    if "enum" in node and value not in node["enum"]:
+        raise FormatError(f"{where}: must be one of {node['enum']!r}")
+    if isinstance(value, dict):
+        properties = node.get("properties", {})
+        for key in node.get("required", []):
+            if key not in value:
+                raise FormatError(f"{where}.{key}: missing" if where else f"{key}: missing")
+        for key, item in value.items():
+            here = f"{where}.{key}" if where else key
+            if key in properties:
+                _shape(item, properties[key], root, here)
+            elif node.get("additionalProperties") is False:
+                raise FormatError(f"{here}: not a key of this format")
+    if isinstance(value, list):
+        if len(value) < node.get("minItems", 0) or len(value) > node.get("maxItems", len(value)):
+            raise FormatError(f"{where}: has {len(value)} items")
+        prefix = node.get("prefixItems", [])
+        for i, item in enumerate(value):
+            rest = node.get("items", True)
+            sub = prefix[i] if i < len(prefix) else rest
+            if sub is not True:
+                _shape(item, sub, root, f"{where}[{i}]")

@@ -3,7 +3,9 @@
 The page is read back with the standard library's HTML parser, so the tests check what a browser
 would build, not substrings of the markup."""
 
+import base64
 import copy
+import hashlib
 import json
 import os
 import subprocess
@@ -26,8 +28,8 @@ def golden() -> dict:
 
 
 class Page(HTMLParser):
-    """Every element with its attributes, the text inside each element by id (the <title> under
-    "title"), and the text of each script element."""
+    """Every element with its attributes, the text inside each element by id (the page's <title>
+    under "title"), and the text of each script element."""
 
     def __init__(self, text: str):
         super().__init__(convert_charrefs=True)
@@ -42,7 +44,8 @@ class Page(HTMLParser):
         self.elements.append((tag, attrs))
         if tag in ("meta", "link", "br", "hr", "img", "input"):
             return
-        element_id = attrs.get("id") or ("title" if tag == "title" else None)
+        first_title = tag == "title" and "title" not in self.text_by_id  # the page's, not an SVG one
+        element_id = attrs.get("id") or ("title" if first_title else None)
         self._open.append(element_id)
         if element_id:
             self.text_by_id[element_id] = ""
@@ -92,12 +95,13 @@ def test_a_project_outside_git_says_so():
     assert "no commit" in header
 
 
-def test_the_navigation_lists_the_four_views_and_each_has_a_placeholder():
+def test_the_navigation_lists_the_four_views_and_the_unbuilt_ones_have_placeholders():
     page = page_of(golden())
     hrefs = [a["href"] for a in page.tags("a")]
     assert hrefs[:4] == [f"#{view}" for view, _ in VIEWS]
     for view, title in VIEWS:
         assert title in page.text_by_id[view]
+    for view, _ in VIEWS[1:]:  # the package map is drawn; the other three come later
         assert "later version" in page.text_by_id[view]
 
 
@@ -139,7 +143,20 @@ def test_the_page_loads_nothing():
 def test_a_content_security_policy_forbids_every_load():
     (policy,) = [m["content"] for m in page_of(golden()).tags("meta") if m.get("http-equiv") == "Content-Security-Policy"]
     assert "default-src 'none'" in policy
-    assert "connect-src" not in policy and "script-src" not in policy  # nothing widens the default
+    assert "connect-src" not in policy and "unsafe-inline" not in policy.split("script-src", 1)[1]
+
+
+def test_the_page_script_runs_only_by_its_hash():
+    """script-src names one sha256 hash, of the exact text of the page's one script: no
+    'unsafe-inline', and no URL."""
+    page = page_of(golden())
+    (policy,) = [m["content"] for m in page.tags("meta") if m.get("http-equiv") == "Content-Security-Policy"]
+    (script_src,) = [d.strip() for d in policy.split(";") if d.strip().startswith("script-src")]
+    code = [s for attrs, s in zip(page.tags("script"), page.scripts) if "type" not in attrs]
+    assert len(code) == 1
+    digest = base64.b64encode(hashlib.sha256(code[0].encode("utf-8")).digest()).decode("ascii")
+    assert script_src == f"script-src 'sha256-{digest}'"
+    assert "</" not in code[0] and "<!--" not in code[0]
 
 
 def test_the_data_is_embedded_and_reads_back_whole():
@@ -166,7 +183,7 @@ def test_text_from_the_codebase_never_becomes_markup():
     doc["rules"][0]["reason"] = HOSTILE
     text = render.render(doc)
     page = Page(text)
-    assert [tag for tag, _ in page.elements].count("script") == 1  # only the data block
+    assert [tag for tag, _ in page.elements].count("script") == 2  # the data block and the page's script
     assert HOSTILE in page.text_by_id["header"]
     assert HOSTILE in page.text_by_id["errors"]
     assert json.loads(page.scripts[0]) == doc  # the block ends where it should, and reads back
@@ -234,7 +251,7 @@ def missing_key(doc):
 @pytest.mark.parametrize(("change", "message"), [
     (unsorted, "modules must be sorted"),
     (wrong_format, "unknown data format 2"),
-    (missing_key, "does not match the format"),
+    (missing_key, "project: missing"),
 ], ids=["unsorted", "format-2", "missing-key"])
 def test_a_data_file_the_format_checks_reject_exits_2(tmp_path, capsys, change, message):
     doc = copy.deepcopy(golden())
@@ -269,6 +286,26 @@ def test_a_file_that_is_not_a_data_file_exits_2(tmp_path, capsys, content, messa
 def test_an_output_that_cannot_be_written_exits_2(tmp_path, capsys):
     code, err = run(capsys, "render", GOLDEN, "--out", tmp_path / "no" / "view.html")
     assert code == 2 and err.startswith("shapeof: cannot write ")
+
+
+def test_a_duplicate_key_is_refused(tmp_path, capsys):
+    """json.loads keeps the last of two equal keys; the data file means one value, so it is refused."""
+    text = GOLDEN.read_text(encoding="utf-8").replace('"format": 1,', '"format": 1,\n  "format": 1,', 1)
+    data = tmp_path / "data.json"
+    data.write_text(text, encoding="utf-8")
+    code, err = run(capsys, "render", data, "--out", tmp_path / "view.html")
+    assert code == 2 and "not JSON: the key 'format' appears twice in one object" in err
+    assert not (tmp_path / "view.html").exists()
+
+
+def test_a_bug_in_render_is_a_traceback_not_a_refusal(tmp_path, monkeypatch):
+    """Only reading the data file is refused politely; a failure while drawing is a bug."""
+    def broken(doc):
+        raise KeyError("a bug")
+
+    monkeypatch.setattr(render, "render", broken)
+    with pytest.raises(KeyError, match="a bug"):
+        cli.main(["render", str(GOLDEN), "--out", str(tmp_path / "view.html")])
 
 
 def test_render_takes_no_history_yet(capsys):
