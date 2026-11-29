@@ -32,15 +32,20 @@ so almost any change is a new version:
   one final newline.
 - **Lists.** Every list is sorted ascending by the key its schema `description` names, with no
   duplicates. The two exceptions keep source order: a class's `bases`, and a `[first, last]`
-  line span.
+  line span. Strings compare by Unicode code point, which is what Python's `<` does; an
+  extractor in another language must do the same (Java's `String.compareTo`, for example,
+  compares UTF-16 code units, which orders differently above U+FFFF). A key with several parts
+  compares part by part, and in `errors` a `null` line sorts before any number.
 - **Floats.** `i`, `a`, `d` and `complexity_mean` are rounded to 3 decimal places with Python's
   `round`, and written as floats (`0.0`, never `0`), so Python 3.11 to 3.14 write the same bytes.
+  NaN and infinity are not JSON; the writer refuses them.
 - **No absent keys.** A value that does not apply is `null` or `[]`. The fields that can be
   `null`: `project.commit` and `project.date` (no git repository), `modules[].component` (no
   component matches), `doc` (no docstring, or `--no-docstrings`), a component's or box's
   `description` (none in the config), and `errors[].line` (the error has no line).
 - **Paths.** POSIX (`/`), relative to the project root (the folder holding `shapeof.toml`); never
-  absolute, never with `..`, never with `\`. This keeps a user's own folders out of the file too.
+  absolute, never with `\`, and with no empty, `.` or `..` segment and no trailing `/`, so each
+  file has exactly one spelling. Being relative also keeps a user's own folders out of the file.
 - **Date.** The commit's committer date in UTC, `YYYY-MM-DDTHH:MM:SSZ`. Never the time of the run.
 
 ## Modules
@@ -76,6 +81,7 @@ getter and setter (`Loan.due`, `Loan.due#2`), `@overload` stubs and their implem
 | Property getter, setter | `lending.domain:Loan.due`, `lending.domain:Loan.due#2` |
 | `@overload` | `lending.domain:parse`, `parse#2`, `parse#3` |
 | Nested class, its method | `lending.domain:Loan.Status`, `lending.domain:Loan.Status.label` |
+| Unicode names | `lending.web.thème:couleur` |
 
 Lambdas are not recorded. `async def` is recorded like `def`.
 
@@ -141,6 +147,6 @@ hold a statement or a whole docstring. `tests/test_format.py` puts a two-line do
 string field of the example and checks that each copy is rejected.
 
 A `doc` is the first non-blank line of the docstring, stripped of surrounding whitespace, and cut
-to 120 characters: a longer line keeps its first 119 characters, without trailing spaces, and
+to 120 characters, counted in Unicode code points: a longer line keeps its first 119 characters, without trailing spaces, and
 ends with `…`. It is `null`
 with `--no-docstrings`.

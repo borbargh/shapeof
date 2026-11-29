@@ -183,6 +183,42 @@ def test_dumps_does_not_depend_on_key_insertion_order():
     assert dataformat.dumps(reversed_doc) == dataformat.dumps(doc)
 
 
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")], ids=repr)
+@pytest.mark.parametrize(
+    "where",
+    [("components", 0, "metrics", "i"), ("functions", 0, "complexity"), ("extras",)],
+    ids=lambda w: ".".join(map(str, w)),
+)
+def test_dumps_refuses_nan_and_infinity_anywhere(value, where):
+    """NaN and Infinity are not JSON; the writer must refuse them, not write them."""
+    doc = lending()
+    if where == ("extras",):
+        doc["extras"] = {"x": [value]}
+    else:
+        _set(doc, where, value)
+    with pytest.raises(ValueError):
+        dataformat.dumps(doc)
+
+
+def test_errors_sort_a_missing_line_first():
+    doc = load(ROOT / "examples" / "data" / "minimal.json")
+    doc["errors"] = [
+        {"path": "a.py", "line": None, "message": "m"},
+        {"path": "a.py", "line": 1, "message": "m"},
+    ]
+    assert is_valid(doc)
+    doc["errors"].reverse()
+    with pytest.raises(dataformat.FormatError):
+        dataformat.check(doc)
+
+
+def test_lending_example_has_unicode_names():
+    """Python identifiers may be Unicode; keep one module and one function so it stays tested."""
+    doc = lending()
+    assert "lending.web.thème" in {m["name"] for m in doc["modules"]}
+    assert "lending.web.thème:couleur" in {f["id"] for f in doc["functions"]}
+
+
 def test_lending_example_covers_every_id_case():
     """The id rules in docs/format.md, one case each."""
     doc = lending()
@@ -243,6 +279,18 @@ def _backslash_path(doc):
     doc["modules"][0]["path"] = "src\\lending\\__init__.py"
 
 
+def _dot_segment_path(doc):
+    doc["modules"][0]["path"] = "src/./lending/__init__.py"
+
+
+def _empty_segment_path(doc):
+    doc["modules"][0]["path"] = "src//lending/__init__.py"
+
+
+def _trailing_slash_path(doc):
+    doc["modules"][0]["path"] = "src/lending/"
+
+
 def _local_date(doc):
     doc["project"]["date"] = "2026-11-02T10:15:00+01:00"
 
@@ -266,6 +314,9 @@ SCHEMA_BREAKS = [
     _absolute_path,
     _parent_path,
     _backslash_path,
+    _dot_segment_path,
+    _empty_segment_path,
+    _trailing_slash_path,
     _local_date,
     _short_commit,
     _source_in_bases,

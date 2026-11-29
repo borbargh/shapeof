@@ -20,8 +20,10 @@ def schema() -> dict:
 
 
 def dumps(doc: dict) -> str:
-    """The canonical text of a data file: sorted keys, two-space indent, UTF-8, final newline."""
-    return json.dumps(doc, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    """The canonical text of a data file: sorted keys, two-space indent, UTF-8, final newline.
+
+    Raises ValueError for NaN or infinity, which are not JSON."""
+    return json.dumps(doc, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"
 
 
 def _itself(value):
@@ -33,6 +35,7 @@ def _by(*fields):
 
 
 # Every list in the format and its sort key; each list is strictly ascending (no duplicates).
+# Strings compare by Unicode code point, as Python's < does.
 # Class bases (source order) and line spans are the only lists not here.
 SORTED = [
     ("components", _by("name")),
@@ -56,7 +59,7 @@ SORTED = [
     ("findings.cycles[].closing", _by("from", "to")),
     ("findings.complex", _itself),
     ("findings.unassigned", _itself),
-    ("errors", lambda e: (e["path"], e["line"] or 0, e["message"])),
+    ("errors", lambda e: (e["path"], e["line"] is not None, e["line"] or 0, e["message"])),
 ]
 
 # Every float in the format: rounded to DECIMALS places and written as a float (0.0, not 0).

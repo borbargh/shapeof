@@ -125,14 +125,15 @@
         "complexity_max": 1,
         "complexity_mean": 1.0,
         "d": 0.0,
-        "functions": 2,
+        "functions": 3,
         "i": 1.0,
-        "loc": 10,
-        "modules": 2
+        "loc": 11,
+        "modules": 3
       },
       "modules": [
         "lending.web",
-        "lending.web.app"
+        "lending.web.app",
+        "lending.web.thème"
       ],
       "name": "web"
     }
@@ -358,6 +359,17 @@
       ],
       "loc": 3,
       "params": 0
+    },
+    {
+      "complexity": 1,
+      "doc": null,
+      "id": "lending.web.thème:couleur",
+      "lines": [
+        3,
+        3
+      ],
+      "loc": 1,
+      "params": 0
     }
   ],
   "modules": [
@@ -581,6 +593,34 @@
       },
       "name": "lending.web.app",
       "path": "src/lending/web/app.py",
+      "tags": [
+        "adapter"
+      ]
+    },
+    {
+      "classes": [],
+      "component": "web",
+      "doc": "Colours for the pages.",
+      "functions": [
+        "lending.web.thème:couleur"
+      ],
+      "imports": [],
+      "lines": {
+        "blank": 1,
+        "code": 1,
+        "comment": 0,
+        "doc": 1,
+        "total": 3
+      },
+      "metrics": {
+        "a": 0.0,
+        "ca": 0,
+        "ce": 0,
+        "d": 1.0,
+        "i": 0.0
+      },
+      "name": "lending.web.thème",
+      "path": "src/lending/web/thème.py",
       "tags": [
         "adapter"
       ]

@@ -360,8 +360,8 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 1024,
-      "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])(?![\\s\\S]*\\\\)(?!/)(?![A-Za-z]:)(?![\\s\\S]*(^|/)\\.\\.(/|$))[\\s\\S]+$",
-      "description": "A POSIX path relative to the project root (the folder that holds the config), never absolute."
+      "pattern": "^(?![\\s\\S]*[\\r\\n\\u2028\\u2029])(?![\\s\\S]*\\\\)(?!/)(?![A-Za-z]:)(?![\\s\\S]*(^|/)\\.{1,2}(/|$))(?![\\s\\S]*//)(?![\\s\\S]*/$)[\\s\\S]+$",
+      "description": "A POSIX path relative to the project root (the folder that holds the config): never absolute, and with no empty, . or .. segment, so a file has one spelling."
     },
     "glob": {
       "type": "string",
