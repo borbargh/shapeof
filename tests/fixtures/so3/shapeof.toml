@@ -1,0 +1,23 @@
+# SO-3: a rule core -> adapter with exactly one offending import (tests/test_findings.py).
+
+[project]
+name = "so3"
+roots = ["src"]
+
+[[component]]
+name = "shop"
+paths = ["src/shop/**"]
+
+[[tag]]
+name = "core"
+paths = ["src/shop/core/**"]
+
+[[tag]]
+name = "adapter"
+paths = ["src/shop/adapters/**"]
+
+[[rule]]
+from = "core"
+to = "adapter"
+reason = "Ports and adapters: the core does no I/O."
+except = ["src/shop/core/wiring.py"]

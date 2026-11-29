@@ -11,6 +11,7 @@ code under test. Its import graph, internal edges only:
 """
 
 import json
+from decimal import ROUND_HALF_EVEN, Decimal
 from pathlib import Path
 
 import pytest
@@ -117,6 +118,24 @@ def test_rounding_is_pythons_round_half_to_even():
     classes = [{"id": c, "abstract": c == "m:C00"} for c in ids]
     result = metrics.compute([module("m", "a", classes=ids)], classes, [], ["a"], 10)
     assert (result.modules["m"]["a"], result.modules["m"]["d"]) == (0.062, 0.938)
+
+
+@pytest.mark.parametrize(("twos", "expected", "decimal_tie"), [
+    (7, 1.087, 1.088),  # 87 / 80 is stored as 1.08749999...: below the tie
+    (9, 1.113, 1.112),  # 89 / 80 is stored as 1.11250000...04: above the tie
+])
+def test_complexity_mean_rounds_the_stored_double_not_the_decimal(twos, expected, decimal_tie):
+    """80 functions, `twos` of complexity 2 and the rest 1: the mean is 1 + twos/80, a tie in
+    decimal but not as a double. Python's round, and Java's BigDecimal(double) with HALF_EVEN,
+    round the double; rounding the decimal text would give the other digit."""
+    functions = [{"id": f"m:f{i:02}", "complexity": 2 if i < twos else 1} for i in range(80)]
+    mods = [{"name": "m", "component": "a", "lines": {"code": 0}, "imports": [], "classes": [],
+             "functions": [f["id"] for f in functions]}]
+    mean = metrics.compute(mods, [], functions, ["a"], 10).components["a"]["complexity_mean"]
+    exact = (80 + twos) / 80
+    assert mean == expected
+    assert float(Decimal(exact).quantize(Decimal("0.001"), ROUND_HALF_EVEN)) == expected  # the BigDecimal(double) way
+    assert float(Decimal(repr(exact)).quantize(Decimal("0.001"), ROUND_HALF_EVEN)) == decimal_tie  # the valueOf way
 
 
 def test_d_is_computed_before_rounding():
