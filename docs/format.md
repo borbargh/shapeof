@@ -118,13 +118,30 @@ Lambdas are not recorded. `async def` is recorded like `def`.
 - `loc` counts the code lines (see Lines) within that span, nested definitions included.
 - `params` counts every parameter in the signature: positional-only, ordinary, `*args`,
   keyword-only and `**kwargs`, with `self` and `cls` included.
-- `complexity` is McCabe's number for the function's own body, 1 plus one for each decision
-  point listed in SPEC FR-1.4. A nested function's decisions count only towards that nested
-  function.
-- A class's `methods` are the functions defined directly in its body; `bases` are the dotted names
-  of its base expressions in source order (`Generic[T]` gives `Generic`, anything without a
-  dotted name gives `<expr>`), never the expression's text; keyword arguments such as
-  `metaclass=` are not bases.
+- `complexity` is McCabe's number for the function's own body: 1, plus one for each
+  - `if` or `elif`, `for` or `async for`, `while`, `with` or `async with` (one per statement,
+    however many items), `assert`;
+  - conditional expression (`x if c else y`), each one when they nest;
+  - `except` or `except*` handler (`finally` and `else` add nothing);
+  - `case` of a `match`, the wildcard `case _` included;
+  - `for` clause and `if` clause of a comprehension or generator expression
+    (`[c for r in rows for c in r if c]` adds 3);
+  - extra operand of a boolean operator: `a and b and c` adds 2, `a and b or c` adds 2.
+
+  This is how radon and mccabe count, so the numbers compare (SPEC FR-6). Only the body
+  counts, not decorators, defaults or annotations. A lambda's decisions count for the function it is in, since lambdas are not
+  recorded; a nested function or class counts for itself and not for the function around it.
+- A class is `abstract` when a base's last name part is `Protocol` or `ABC` (`Protocol`,
+  `typing.Protocol[T]`, `abc.ABC`), when its metaclass's last part is `ABCMeta`, or when one of
+  its methods has a decorator whose last part is `abstractmethod` (or the older
+  `abstractproperty`, `abstractclassmethod`, `abstractstaticmethod`). Names are matched as
+  written and never resolved, so a class named `Protocol` of the project's own would count, and
+  a subclass of an abstract class is not abstract unless it says so itself.
+- A class's `methods` are the functions defined in its body, also those under an `if` or `try`
+  there, but not those in a nested class; `bases` are the dotted names of its base expressions in
+  source order (`Generic[T]` gives `Generic`; a call, a starred list or an attribute of a call
+  gives `<expr>`), never the expression's text; keyword arguments such as `metaclass=` are not
+  bases.
 - A module's `classes` and `functions` list everything defined in it, at any depth.
 
 ## Imports
