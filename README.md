@@ -19,13 +19,12 @@ Write a `shapeof.toml` next to your code ([the config reference](docs/config.md)
 [`examples/lending/shapeof.toml`](examples/lending/shapeof.toml)), then:
 
 ```bash
-pip install "shapeof @ git+https://github.com/borbargh/shapeof@v0.1.0"   # the v0.1.0 release
+pip install shapeof==0.1.0                      # from PyPI
+pip install "shapeof @ git+https://github.com/borbargh/shapeof@v0.1.0"   # or from the git tag
 pip install .                                   # or from a clone of this repository
 shapeof extract --config shapeof.toml --out data.json
 shapeof render data.json --out view.html        # open view.html in a browser, offline
 ```
-
-shapeof is not on PyPI yet (the name there holds only a placeholder); that comes later.
 
 `extract` reads the code without running it and writes the data file
 ([its format](docs/format.md)); it exits 0, or 1 with `--strict` when some file could not be

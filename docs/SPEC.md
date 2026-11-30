@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | v1.0 (2026-11-29): phase 1 released as shapeof v0.1.0 |
+| Status | v1.1 (2026-11-29): phase 1 released as shapeof v0.1.0, on PyPI |
 | Owner | the repository owner (borbargh) |
 | Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
 | Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
@@ -287,8 +287,8 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 4. **Knowledge-base integration:** a skill or script for a knowledge base that tracks several
    repositories, which runs shapeof for each repo in its config and links the views from the
    knowledge base.
-5. **Open-source readiness:** the README, contributor guide, CI, releases on PyPI, and an example
-   gallery.
+5. **Open-source readiness:** the README, contributor guide, CI, releases on PyPI (published from
+   tags since v0.1.0), and an example gallery.
 
 ## 8. Dependencies and constraints
 
@@ -342,3 +342,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.18 | 2026-11-29 | FR-4.6: the drill-down's structure and sortable tables. FR-4.7: what each finding links to, and the ten largest modules. |
 | 0.19 | 2026-11-29 | FR-6: `docs/tool-comparison.md` compares radon, pydeps and emerge with shapeof on the invented golden fixture, reviews the two archview projects, and lists borrowable ideas (FR-6.2) that are not requirements. The comparison on a first real-world codebase stays with that codebase. |
 | 1.0 | 2026-11-29 | Phase 1 released as shapeof v0.1.0, a git tag and GitHub release (not on PyPI). Data format 1 is frozen from that release (`docs/format.md`, Versioning); `CHANGELOG.md` lists what it delivers. Phase 1's real-world part (the first real-world codebase's config, its comparison under FR-6.1 and its published view) is done with that codebase, outside this repository. |
+| 1.1 | 2026-11-29 | Releases are published to PyPI by trusted publishing (`.github/workflows/publish.yml`), from a published GitHub release or by hand for a given tag; this brings phase 5's PyPI releases forward. v0.1.0 is published from its tag. |

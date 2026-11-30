@@ -4,7 +4,7 @@
 
 The first release: phase 1 of [`docs/SPEC.md`](docs/SPEC.md) (v1.0). It is a git tag and a GitHub
 release; install it with `pip install "shapeof @ git+https://github.com/borbargh/shapeof@v0.1.0"`.
-It is not on PyPI yet.
+0.1.0 is on PyPI: `pip install shapeof==0.1.0`.
 
 - **`shapeof extract`** reads a Python codebase without running it, as a `shapeof.toml` describes
   it ([`docs/config.md`](docs/config.md)), and writes one data file: components, modules, classes

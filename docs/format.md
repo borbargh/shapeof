@@ -21,9 +21,8 @@ library-loans app with every case below, and `minimal.json`, an empty project ou
 `format` is an integer, `1` for this version. A reader refuses a data file whose `format` it does
 not know; `dataformat.check` raises `FormatError` for it.
 
-**Format 1 is frozen from shapeof v0.1.0**, the first release that writes data files (a git tag
-and GitHub release; PyPI still holds only a placeholder for the name). Every change from v0.1.0
-on follows the table below.
+**Format 1 is frozen from shapeof v0.1.0**, the first release that writes data files. Every
+change from v0.1.0 on follows the table below.
 
 Every object except `extras` is closed (`additionalProperties: false`) and every key is required,
 so almost any change is a new version:
