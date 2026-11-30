@@ -41,6 +41,8 @@ alters the output on purpose, regenerate it from a copy of the fixture outside t
 
 CI (`.github/workflows/ci.yml`) runs the tests on Linux and macOS, Python 3.11 to 3.14. Write
 code that runs on 3.11: no 3.12+ syntax or library calls (for example `PurePath.full_match`).
+`.github/workflows/publish.yml` publishes a release's tag to PyPI. The owner makes tags and
+releases and runs that workflow; a change only bumps `__version__` and adds a `CHANGELOG.md` entry.
 
 ## Rules
 

@@ -1,0 +1,85 @@
+name: Publish to PyPI
+
+# Builds the sdist and the wheel from a release's tag and publishes them to PyPI through trusted
+# publishing (OIDC): no token and no secrets. A published GitHub release runs it for that
+# release's tag; workflow_dispatch runs it for a tag given by hand, such as v0.1.0, which was
+# tagged before this workflow existed. Every action is pinned by commit sha.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The tag to publish, such as v0.1.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build the sdist and the wheel
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Check the tag's form
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a tag of the form vX.Y.Z"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Build
+        run: |
+          python -m pip install "build==1.6.1"
+          python -m build
+      - name: Check that both versions equal the tag
+        run: |
+          python - <<'PY'
+          import email, os, pathlib, sys, tarfile, zipfile
+
+          want = os.environ["TAG"].removeprefix("v")
+          wheels = sorted(pathlib.Path("dist").glob("*.whl"))
+          sdists = sorted(pathlib.Path("dist").glob("*.tar.gz"))
+          if len(wheels) != 1 or len(sdists) != 1:
+              sys.exit(f"expected one wheel and one sdist, found {wheels + sdists}")
+          with zipfile.ZipFile(wheels[0]) as z:
+              meta = next(n for n in z.namelist() if n.endswith(".dist-info/METADATA"))
+              wheel = email.message_from_bytes(z.read(meta))["Version"]
+          with tarfile.open(sdists[0]) as t:
+              info = next(m for m in t.getmembers() if m.name.count("/") == 1 and m.name.endswith("/PKG-INFO"))
+              sdist = email.message_from_bytes(t.extractfile(info).read())["Version"]
+          print(f"tag {want}, wheel {wheel}, sdist {sdist}")
+          if wheel != want or sdist != want:
+              sys.exit("the built version does not equal the tag")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/shapeof/
+    permissions:
+      id-token: write # trusted publishing; this is the only job that holds it
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
