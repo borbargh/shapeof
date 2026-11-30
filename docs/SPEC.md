@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Draft v0.19 (2026-11-29) |
+| Status | v1.0 (2026-11-29): phase 1 released as shapeof v0.1.0 |
 | Owner | the repository owner (borbargh) |
 | Home | this file, `docs/SPEC.md`, is the source of truth. A change that departs from it updates it in the same pull request. |
 | Decisions | [`decisions.md`](decisions.md) (SO-AD-nnn) |
@@ -341,3 +341,4 @@ Every scenario runs on a fixture written for the purpose; no fixture is taken fr
 | 0.17 | 2026-11-29 | FR-4.2: the system map's boxes, arrows, links and layout. SO-7: how the headless-browser test checks it. `docs/format.md`: `dataformat.check` also checks a box's components and an arrow's boxes. |
 | 0.18 | 2026-11-29 | FR-4.6: the drill-down's structure and sortable tables. FR-4.7: what each finding links to, and the ten largest modules. |
 | 0.19 | 2026-11-29 | FR-6: `docs/tool-comparison.md` compares radon, pydeps and emerge with shapeof on the invented golden fixture, reviews the two archview projects, and lists borrowable ideas (FR-6.2) that are not requirements. The comparison on a first real-world codebase stays with that codebase. |
+| 1.0 | 2026-11-29 | Phase 1 released as shapeof v0.1.0, a git tag and GitHub release (not on PyPI). Data format 1 is frozen from that release (`docs/format.md`, Versioning); `CHANGELOG.md` lists what it delivers. Phase 1's real-world part (the first real-world codebase's config, its comparison under FR-6.1 and its published view) is done with that codebase, outside this repository. |
