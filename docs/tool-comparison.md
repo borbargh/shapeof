@@ -214,7 +214,7 @@ from them are described and credited in the backlog.
 - **Data format:** `floorplan/architecture.json` (`"$schema": "floorplan/architecture@1"`,
   documented in `skills/floorplan/references/schema.md`), `descriptions/*.json`, one per part,
   `recent-work.json`, and the built `graph.json`. Six of its scripts (`scan`, `build`,
-  `describe`, `refresh`, `recent`, `status`) takes `--json` and prints one object with `schema`
+  `describe`, `refresh`, `recent`, `status`) take `--json`, and each prints one object with `schema`
   (for example `floorplan/build-result@1`) and `ok`. `skills/floorplan/workflow.json` describes the
   whole pipeline as data, with a JSON Schema for each model answer, so a program can run it with
   any model and no agent session.
