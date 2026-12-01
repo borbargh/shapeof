@@ -103,3 +103,38 @@ break static-only analysis (SO-AD-004), or give wrong answers.
 
 ### Consequences
 - The page shows import names. A later version may accept a mapping in the config.
+
+## SO-AD-008: Phase 2 scope
+
+**Date**: 2026-11-30
+**Status**: Accepted (owner)
+
+### Decision
+Phase 2 (SPEC §7) is:
+- `shapeof check` with `[[accept]]`, and vacuous-rule warnings with "What was checked" (FR-7,
+  FR-2.7, FR-4.7);
+- snapshots (FR-5.2), trends (FR-4.8), and a change view between two snapshots, highlighted on
+  the maps (FR-4.8);
+- `shapeof query` with `overview`, `show`, `path` and `why` (FR-8);
+- brought forward from the backlog in `docs/tool-comparison.md`: the per-component focus view
+  (FR-4.11), and `shapeof init` with coaching messages (FR-9).
+
+Deferred, each needing its own decision before it is specified: `packages` on system-map boxes, a
+labels file shown in place of docstrings, and `render --level component`.
+
+Three principles hold for everything in phase 2:
+- the tool never calls a model or the network (NFR-1);
+- data format 1 does not change: everything new is worked out from data files, or lives in the
+  config, which is not the format;
+- every new output is deterministic (NFR-5 covers `snapshot`, `check`, `query` and `init`).
+
+### Rationale
+The items come from the floorplan rows of the tool comparison's backlog, chosen for the owner's
+use: rules that fail CI and can be accepted with a reason, the design's direction across
+milestones, and answers an agent can ask for without reading the page. Keeping format 1 frozen
+lets data files written by v0.1.0 serve as phase 2 snapshots.
+
+### Consequences
+- `check` and `query … why` take `--config`, because accepts live in the config, not the data
+  file.
+- The deferred items stay in the backlog; none is specified until its own decision.
